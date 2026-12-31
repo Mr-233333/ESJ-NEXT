@@ -12,7 +12,6 @@ import 'package:anx_reader/page/settings_page/translate.dart';
 import 'package:anx_reader/ui/pages/about.dart';
 import 'package:anx_reader/ui/pages/appearance.dart';
 import 'package:anx_reader/ui/theme.dart';
-import 'package:anx_reader/utils/env_var.dart';
 import 'package:flutter/cupertino.dart';
 
 class SettingsContent extends StatelessWidget {
@@ -62,8 +61,7 @@ class SettingsContent extends StatelessWidget {
               const NarrateSettings()),
           section(CupertinoIcons.textformat, l.settingsTranslate,
               const TranslateSetting()),
-          if (EnvVar.enableAIFeature)
-            section(CupertinoIcons.sparkles, l.settingsAi, const AISettings()),
+          section(CupertinoIcons.sparkles, l.settingsAi, const AISettings()),
         ]),
         SettingsGroup(l.esjGeneral, [
           section(CupertinoIcons.slider_horizontal_3, l.settingsAdvanced,

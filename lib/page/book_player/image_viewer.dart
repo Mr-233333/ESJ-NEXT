@@ -1,10 +1,10 @@
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:anx_reader/l10n/generated/L10n.dart';
 import 'package:anx_reader/utils/get_path/get_temp_dir.dart';
 import 'package:anx_reader/utils/log/common.dart';
-import 'package:anx_reader/utils/platform_utils.dart';
 import 'package:anx_reader/utils/save_img.dart';
 import 'package:anx_reader/utils/share_file.dart';
 import 'package:anx_reader/utils/toast/common.dart';
@@ -13,7 +13,6 @@ import 'package:anx_reader_ui/anx_ui.dart' as ui;
 import 'package:anx_reader_ui/widgets/theme.dart' show type;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 /// A reader-owned modal surface, not a navigation route. The reader manages
 /// closing the layer and restoring focus; this widget owns image interaction.
@@ -22,16 +21,11 @@ class ImageViewer extends StatefulWidget {
   final String bookName;
   final VoidCallback onClose;
 
-  /// Allows the desktop and touch interfaces to be exercised independently.
-  /// Production uses [AnxPlatform.isDesktop].
-  final bool? isDesktop;
-
   const ImageViewer({
     super.key,
     required this.image,
     required this.bookName,
     required this.onClose,
-    this.isDesktop,
   });
 
   @override
@@ -62,8 +56,6 @@ class _ImageViewerState extends State<ImageViewer> {
   double _gestureRotationInput = 0;
   int _gesturePointerCount = 0;
   Offset? _doubleTap;
-
-  bool get _desktop => widget.isDesktop ?? AnxPlatform.isDesktop;
 
   @override
   void initState() {
@@ -289,22 +281,6 @@ class _ImageViewerState extends State<ImageViewer> {
     );
   }
 
-  void _rotateQuarter(double direction) {
-    if (_natural == null || _viewport.isEmpty) return;
-    final center = _viewport.center(Offset.zero);
-    _setTransform(
-      zoom: _zoom,
-      angle: _rotation + direction * math.pi / 2,
-      focal: center,
-      anchor: _imagePointAt(center),
-    );
-  }
-
-  void _fit() => setState(() {
-        _zoom = 1;
-        _pan = Offset.zero;
-      });
-
   void _reset() => setState(() {
         _zoom = 1;
         _rotation = 0;
@@ -509,66 +485,23 @@ class _ImageViewerState extends State<ImageViewer> {
     final l10n = L10n.of(context);
     final s = ui.AnxTheme.of(context);
     final ready = _natural != null && !_failed;
-    final controls = _desktop
-        ? <Widget>[
-            _control(
-                context,
-                l10n.imageViewerZoomOut,
-                ui.AnxGlyph.remove,
-                ready && _zoom > _minZoom
-                    ? () => _zoomAt(_zoom / 1.25, _viewport.center(Offset.zero))
-                    : null,
-                id: 'zoom-out'),
-            SizedBox(
-              width: 54,
-              child: Center(
-                  child: Text('${(_zoom * 100).round()}%',
-                      key: const ValueKey('image-viewer-zoom-label'),
-                      style: type(13, color: s.text))),
-            ),
-            _control(
-                context,
-                l10n.imageViewerZoomIn,
-                ui.AnxGlyph.add,
-                ready && _zoom < _maxZoom
-                    ? () => _zoomAt(_zoom * 1.25, _viewport.center(Offset.zero))
-                    : null,
-                id: 'zoom-in'),
-            _control(context, l10n.imageViewerRotateLeft, ui.AnxGlyph.refresh,
-                ready ? () => _rotateQuarter(-1) : null,
-                id: 'rotate-left'),
-            _control(context, l10n.imageViewerRotateRight, ui.AnxGlyph.refresh,
-                ready ? () => _rotateQuarter(1) : null,
-                id: 'rotate-right', mirror: true),
-            _control(context, l10n.imageViewerFit, ui.AnxGlyph.target,
-                ready ? _fit : null,
-                id: 'fit'),
-            _control(context, l10n.commonReset, ui.AnxGlyph.restore,
-                ready ? _reset : null,
-                id: 'reset'),
-          ]
-        : <Widget>[
-            Flexible(
-                child: Padding(
-              padding: const EdgeInsetsDirectional.only(start: 12, end: 5),
-              child: Text(l10n.imageViewerGestures,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: type(12, color: s.secondary)),
-            )),
-            _control(context, l10n.commonReset, ui.AnxGlyph.restore,
-                ready ? _reset : null,
-                id: 'reset'),
-          ];
+    final controls = <Widget>[
+      Flexible(
+          child: Padding(
+        padding: const EdgeInsetsDirectional.only(start: 12, end: 5),
+        child: Text(l10n.imageViewerGestures,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: type(12, color: s.secondary)),
+      )),
+      _control(
+          context, l10n.commonReset, ui.AnxGlyph.restore, ready ? _reset : null,
+          id: 'reset'),
+    ];
     return Center(
       child: _group(
         context,
-        _desktop
-            ? SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(mainAxisSize: MainAxisSize.min, children: controls),
-              )
-            : Row(mainAxisSize: MainAxisSize.min, children: controls),
+        Row(mainAxisSize: MainAxisSize.min, children: controls),
       ),
     );
   }
@@ -649,19 +582,16 @@ class _ImageViewerState extends State<ImageViewer> {
           onTapUp: (details) {
             if (!_insideImage(details.localPosition)) widget.onClose();
           },
-          onDoubleTapDown:
-              _desktop ? null : (details) => _doubleTap = details.localPosition,
-          onDoubleTap: _desktop
-              ? null
-              : () {
-                  final focal = _doubleTap;
-                  if (focal == null || !_insideImage(focal)) return;
-                  if (_zoom > 1.05 || _rotation.abs() > .01) {
-                    _reset();
-                  } else {
-                    _zoomAt(2, focal);
-                  }
-                },
+          onDoubleTapDown: (details) => _doubleTap = details.localPosition,
+          onDoubleTap: () {
+            final focal = _doubleTap;
+            if (focal == null || !_insideImage(focal)) return;
+            if (_zoom > 1.05 || _rotation.abs() > .01) {
+              _reset();
+            } else {
+              _zoomAt(2, focal);
+            }
+          },
           onScaleStart: _onScaleStart,
           onScaleUpdate: _onScaleUpdate,
           child: ClipRect(child: content),
@@ -711,30 +641,9 @@ class _ImageViewerState extends State<ImageViewer> {
             container: true,
             explicitChildNodes: true,
             label: L10n.of(context).imageViewerTitle,
-            child: CallbackShortcuts(
-              bindings: _desktop
-                  ? {
-                      const SingleActivator(LogicalKeyboardKey.equal): () =>
-                          _zoomAt(_zoom * 1.25, _viewport.center(Offset.zero)),
-                      const SingleActivator(LogicalKeyboardKey.numpadAdd): () =>
-                          _zoomAt(_zoom * 1.25, _viewport.center(Offset.zero)),
-                      const SingleActivator(LogicalKeyboardKey.minus): () =>
-                          _zoomAt(_zoom / 1.25, _viewport.center(Offset.zero)),
-                      const SingleActivator(LogicalKeyboardKey.numpadSubtract):
-                          () => _zoomAt(
-                              _zoom / 1.25, _viewport.center(Offset.zero)),
-                      const SingleActivator(LogicalKeyboardKey.keyR): () =>
-                          _rotateQuarter(1),
-                      const SingleActivator(LogicalKeyboardKey.keyR,
-                          shift: true): () => _rotateQuarter(-1),
-                      const SingleActivator(LogicalKeyboardKey.keyF): _fit,
-                      const SingleActivator(LogicalKeyboardKey.digit0): _reset,
-                    }
-                  : const {},
-              child: Focus(
-                autofocus: true,
-                child: FocusTraversalGroup(child: body),
-              ),
+            child: Focus(
+              autofocus: true,
+              child: FocusTraversalGroup(child: body),
             ),
           );
         }),

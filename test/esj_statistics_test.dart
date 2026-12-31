@@ -8,6 +8,7 @@ import 'package:anx_reader/widgets/statistic/statistics_dashboard.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:flutter/material.dart';
 import 'esj_navigation_test.dart' as tests;
 
@@ -23,16 +24,20 @@ class TempPaths extends PathProviderPlatform {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late Directory dir;
+  final previousFactory = databaseFactoryOrNull;
   setUpAll(() async {
     SharedPreferences.setMockInitialValues({'reduceVibrationFeedback': true});
     await Prefs().initPrefs();
     dir = await Directory.systemTemp.createTemp('esj-stat-');
     PathProviderPlatform.instance = TempPaths(dir.path);
     await initBasePath(refresh: true);
+    sqfliteFfiInit();
+    databaseFactoryOrNull = databaseFactoryFfi;
     await DBHelper().initDB();
   });
   tearDownAll(() async {
     await DBHelper.close();
+    databaseFactoryOrNull = previousFactory;
     await dir.delete(recursive: true);
   });
   testWidgets('statistics route shows empty dashboard and returns', (t) async {

@@ -1,11 +1,7 @@
-import 'dart:io';
-
 import 'package:anx_reader/main.dart';
 import 'package:anx_reader/utils/log/common.dart';
-import 'package:anx_reader/utils/platform_utils.dart';
 import 'package:anx_reader/utils/webView/epub_webview_controller.dart';
 import 'package:anx_reader/utils/webView/in_app_epub_webview_controller.dart';
-import 'package:anx_reader/utils/webView/linux_epub_webview.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 
@@ -21,8 +17,7 @@ typedef AnxHeadlessLoadErrorCallback = void Function(
 
 /// Headless (or offstage) webview for import/search.
 ///
-/// Callers only see [EpubWebViewController] — Linux uses an offstage CEF
-/// view; other platforms use HeadlessInAppWebView (with overlay fallback).
+/// Uses HeadlessInAppWebView with an offstage fallback.
 class AnxHeadlessWebView {
   HeadlessInAppWebView? _headlessWebView;
   OverlayEntry? _overlayEntry;
@@ -35,7 +30,6 @@ class AnxHeadlessWebView {
   final AnxHeadlessConsoleCallback? onConsoleMessage;
   final AnxHeadlessLoadErrorCallback? onLoadError;
   final AnxHeadlessLoadErrorCallback? onLoadHttpError;
-  final WebViewEnvironment? webViewEnvironment;
 
   AnxHeadlessWebView({
     required this.initialUrl,
@@ -45,38 +39,10 @@ class AnxHeadlessWebView {
     this.onConsoleMessage,
     this.onLoadError,
     this.onLoadHttpError,
-    this.webViewEnvironment,
   });
 
   Future<void> run() async {
-    if (AnxPlatform.isLinux) {
-      _runLinuxCefOverlay();
-      return;
-    }
-
-    bool useOverlay = false;
-    try {
-      if (Platform.operatingSystem == 'ohos') {
-        useOverlay = true;
-      }
-    } catch (_) {
-      // ignore
-    }
-
-    if (Platform.isWindows && webViewEnvironment == null) {
-      AnxLog.severe(
-          'AnxHeadlessWebView: webViewEnvironment is null on Windows, falling back to Overlay');
-      _runInAppOverlay();
-      return;
-    }
-
-    if (useOverlay) {
-      _runInAppOverlay();
-      return;
-    }
-
     _headlessWebView = HeadlessInAppWebView(
-      webViewEnvironment: webViewEnvironment,
       initialUrlRequest: URLRequest(url: WebUri(initialUrl)),
       initialSettings: initialSettings,
       onWebViewCreated: (controller) {
@@ -113,36 +79,6 @@ class AnxHeadlessWebView {
       _headlessWebView = null;
       _runInAppOverlay();
     }
-  }
-
-  void _runLinuxCefOverlay() {
-    final context = navigatorKey.currentContext;
-    if (context == null) {
-      AnxLog.severe(
-          "No context available for AnxHeadlessWebView Linux overlay");
-      return;
-    }
-
-    _overlayEntry = OverlayEntry(
-      builder: (context) => Offstage(
-        offstage: true,
-        child: SizedBox(
-          width: 1,
-          height: 1,
-          child: LinuxEpubWebView(
-            url: initialUrl,
-            onWebViewCreated: (controller) {
-              _controller = controller;
-              onWebViewCreated?.call(controller);
-            },
-            onLoadStop: (controller, url) {
-              onLoadStop?.call(controller, url);
-            },
-          ),
-        ),
-      ),
-    );
-    Overlay.of(context).insert(_overlayEntry!);
   }
 
   void _runInAppOverlay() {

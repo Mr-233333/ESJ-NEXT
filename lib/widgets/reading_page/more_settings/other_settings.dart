@@ -312,23 +312,6 @@ class _OtherSettingsState extends State<OtherSettings> {
       );
     }
 
-    ListTile keyboardShortcutTurnPage() {
-      return ListTile(
-        contentPadding: EdgeInsets.zero,
-        title: Text(L10n.of(context).readingPageKeyboardShortcutTurnPage),
-        subtitle:
-            Text(L10n.of(context).readingPageKeyboardShortcutTurnPageTips),
-        trailing: ui.AnxSwitch(
-          compact: true,
-          label: L10n.of(context).readingPageKeyboardShortcutTurnPage,
-          value: Prefs().keyboardShortcutTurnPage,
-          onChanged: (bool value) => setState(() {
-            Prefs().keyboardShortcutTurnPage = value;
-          }),
-        ),
-      );
-    }
-
     return ReadingSettingsList(
       padding: const EdgeInsets.all(8.0),
       children: [
@@ -336,7 +319,6 @@ class _OtherSettingsState extends State<OtherSettings> {
         if (AnxPlatform.isAndroid) keyboardTurnPage(),
         swapPageTurnArea(),
         showMenuOnHover(),
-        if (AnxPlatform.isDesktop) keyboardShortcutTurnPage(),
         autoAdjustReadingTheme(),
         autoTranslateSelection(),
         autoMarkSelection(),

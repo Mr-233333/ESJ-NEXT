@@ -21,8 +21,6 @@ android/.gradle/
 android/local.properties
 ios/Pods/
 ios/.symlinks/
-macos/Pods/
-macos/.symlinks/
 
 # Local credentials, signing, and private data
 .env
@@ -99,7 +97,6 @@ release.sh
 CLAUDE.md
 .claude/
 
-macos/DerivedData/
 
 .env
 *.jks
@@ -117,7 +114,6 @@ google_service_account.json
 
 # Local platform dependency overrides
 /pubspec_overrides.yaml
-/ohos/.vendor/
 
 /lib/l10n/generated/
 /docs/untranslated_messages.txt

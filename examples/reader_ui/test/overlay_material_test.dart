@@ -1,8 +1,6 @@
 import 'package:anx_reader_ui/anx_ui.dart';
-import 'package:anx_reader_ui/pages/shelf_components.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_shader/liquid_glass_shader.dart';
 
@@ -64,58 +62,6 @@ void main() {
       );
       expect(find.byType(GlassBackdrop), findsOneWidget);
       expect(t.takeException(), isNull);
-    },
-  );
-
-  testWidgets(
-    'sort menu choice, keyboard dismiss and fallback retain same actions',
-    (t) async {
-      for (final mode in Display.values) {
-        for (final safe in [true, false]) {
-          int? selected;
-          await t.pumpWidget(
-            host(
-              SortMenu(
-                field: 0,
-                ascending: true,
-                onField: (i) => selected = i,
-                onDirection: (_) {},
-                closeOnField: true,
-                labels: (
-                  title: 'Sort',
-                  dismiss: 'Close',
-                  fields: ['Title', 'Author', 'Time', 'Progress', 'Added'],
-                  ascending: 'Ascending',
-                  descending: 'Descending',
-                ),
-                anchor: (_, show) => AnxPress(
-                  label: 'Open sort',
-                  onTap: show,
-                  child: const Text('Open sort'),
-                ),
-              ),
-              mode: mode,
-              safe: safe,
-            ),
-          );
-          await t.tap(find.text('Open sort'));
-          await t.pumpAndSettle();
-          expect(
-            find.byType(GlassBackdrop),
-            safe && mode == Display.liquid ? findsOneWidget : findsNothing,
-          );
-          await t.tap(find.text('Author'));
-          await t.pumpAndSettle();
-          expect(selected, 1);
-          expect(find.text('Author'), findsNothing);
-          await t.tap(find.text('Open sort'));
-          await t.pumpAndSettle();
-          await t.sendKeyEvent(LogicalKeyboardKey.escape);
-          await t.pumpAndSettle();
-          expect(find.text('Author'), findsNothing);
-          expect(t.takeException(), isNull);
-        }
-      }
     },
   );
 

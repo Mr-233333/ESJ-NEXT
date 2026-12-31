@@ -7,10 +7,9 @@ import 'package:anx_reader/l10n/generated/L10n.dart';
 import 'package:anx_reader/page/book_player/image_viewer.dart';
 import 'package:anx_reader/widgets/common/reader_component_theme.dart';
 import 'package:anx_reader_ui/anx_ui.dart' as ui;
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
+import 'package:flutter/services.dart' show FontLoader, rootBundle;
 import 'package:flutter_test/flutter_test.dart';
 
 const _captureDirectory =
@@ -169,12 +168,11 @@ Widget _readerBackground(VoidCallback onTap, VoidCallback onScroll) {
 
 class _Host extends StatefulWidget {
   const _Host(
-      {required this.desktop,
-      required this.image,
+      {required this.image,
       required this.ink,
       required this.onBackgroundTap,
       required this.onBackgroundScroll});
-  final bool desktop, ink;
+  final bool ink;
   final String image;
   final VoidCallback onBackgroundTap, onBackgroundScroll;
 
@@ -196,8 +194,7 @@ class _HostState extends State<_Host> {
               ImageViewer(
                   image: widget.image,
                   bookName: _syntheticBook,
-                  onClose: () => setState(() => opened = false),
-                  isDesktop: widget.desktop),
+                  onClose: () => setState(() => opened = false)),
             if (!opened)
               Align(
                 alignment: Alignment.bottomCenter,
@@ -215,7 +212,6 @@ Future<void> _host(
   WidgetTester t,
   GlobalKey key,
   Size size, {
-  required bool desktop,
   bool ink = false,
   bool dark = true,
   String? image,
@@ -242,7 +238,6 @@ Future<void> _host(
         child: child!,
       ),
       home: _Host(
-        desktop: desktop,
         ink: ink,
         image: image ?? _dataUri,
         onBackgroundTap: onBackgroundTap ?? () {},
@@ -272,98 +267,10 @@ void main() {
   });
 
   testWidgets(
-      'desktop actual buttons/wheel/drag/keyboard, quarter-turn fit, modal close',
-      (t) async {
-    final key = GlobalKey();
-    int taps = 0, scrolls = 0;
-    await _host(t, key, const Size(1040, 720),
-        desktop: true,
-        onBackgroundTap: () => taps++,
-        onBackgroundScroll: () => scrolls++);
-    await _waitFor(t, find.byKey(_picture));
-    await t.pumpAndSettle();
-    expect(find.byType(ImageViewer), findsOneWidget);
-    final scrim =
-        t.widget<ColoredBox>(find.byKey(const ValueKey('image-viewer-scrim')));
-    expect(scrim.color.a, greaterThan(0));
-    expect(scrim.color.a, lessThan(1));
-    expect(_zoom(t), closeTo(1, .01));
-    expect(_angle(t), closeTo(0, .01));
-    final initial = _worldBounds(t, find.byKey(_picture));
-    final viewport = t.getRect(find.byKey(_viewport));
-    expect(viewport, const Rect.fromLTWH(0, 0, 1040, 720));
-    expect(initial.width / initial.height, closeTo(900 / 480, .01));
-    await _capture(t, key, 'desktop-fit');
-
-    await t.tap(_button('rotate-right'));
-    await t.pumpAndSettle();
-    final rotated = _worldBounds(t, find.byKey(_picture));
-    expect(_angle(t), closeTo(math.pi / 2, .01));
-    expect(rotated.width / rotated.height, closeTo(480 / 900, .01));
-    expect(rotated.width, lessThanOrEqualTo(viewport.width + .1));
-    expect(rotated.height, lessThanOrEqualTo(viewport.height + .1));
-    await _capture(t, key, 'desktop-rotated-fit');
-    await t.tap(_button('zoom-in'));
-    await t.tap(_button('zoom-in'));
-    await t.pumpAndSettle();
-    expect(_zoom(t), greaterThan(1.4));
-    final zoomed = _worldBounds(t, find.byKey(_picture));
-    await t.sendEventToBinding(PointerScrollEvent(
-      position: viewport.center,
-      scrollDelta: const Offset(0, -120),
-    ));
-    await t.pumpAndSettle();
-    expect(_zoom(t), greaterThan(1.6));
-    final beforePan = _worldBounds(t, find.byKey(_picture)).center;
-    final drag = await t.startGesture(viewport.center);
-    await drag.moveBy(const Offset(0, -30));
-    await t.pump();
-    await drag.moveBy(const Offset(0, -40));
-    await drag.up();
-    await t.pumpAndSettle();
-    final afterPan = _worldBounds(t, find.byKey(_picture)).center;
-    expect(afterPan.dy, lessThan(beforePan.dy - 10));
-    expect(scrolls, 0);
-    expect(taps, 0);
-    expect(zoomed.height, greaterThan(rotated.height));
-    await _capture(t, key, 'desktop-rotated-zoomed');
-    await t.tap(_button('fit'));
-    await t.pumpAndSettle();
-    expect(_zoom(t), closeTo(1, .01));
-    expect(_angle(t), closeTo(math.pi / 2, .01));
-    await t.tap(_button('reset'));
-    await t.pumpAndSettle();
-    expect(_angle(t), closeTo(0, .01));
-    await t.sendKeyEvent(LogicalKeyboardKey.equal);
-    await t.pumpAndSettle();
-    expect(_zoom(t), greaterThan(1));
-    await t.tap(_button('zoom-out'));
-    await t.pumpAndSettle();
-    expect(_zoom(t), closeTo(1, .01));
-    final provider = t.widget<Image>(find.byKey(_picture)).image;
-    await t.tapAt(const Offset(5, 150));
-    await t.pumpAndSettle();
-    expect(find.byType(ImageViewer), findsOneWidget);
-    await t.tapAt(const Offset(5, 5));
-    await t.pumpAndSettle();
-    expect(find.byType(ImageViewer), findsNothing);
-    expect(PaintingBinding.instance.imageCache.containsKey(provider), isFalse);
-    expect(taps, 0);
-    await t.tap(find.text('Reopen'));
-    await _waitFor(t, find.byKey(_picture));
-    expect(_zoom(t), closeTo(1, .01));
-    expect(_angle(t), closeTo(0, .01));
-    await t.tap(_button('close'));
-    await t.pumpAndSettle();
-    expect(find.byType(ImageViewer), findsNothing);
-    expect(t.takeException(), isNull);
-  });
-
-  testWidgets(
       'mobile two-finger twist/pinch, one-finger pan, double tap and reset',
       (t) async {
     final key = GlobalKey();
-    await _host(t, key, const Size(390, 844), desktop: false, dark: false);
+    await _host(t, key, const Size(390, 844), dark: false);
     await _waitFor(t, find.byKey(_picture));
     expect(_button('zoom-in'), findsNothing);
     expect(_button('rotate-left'), findsNothing);
@@ -427,7 +334,7 @@ void main() {
     const insets = FakeViewPadding(left: 12, top: 54, right: 16, bottom: 34);
     t.view.viewPadding = insets;
     t.view.padding = insets;
-    await _host(t, key, screen.size, desktop: false);
+    await _host(t, key, screen.size);
     await _waitFor(t, find.byKey(_picture));
     expect(t.getRect(find.byKey(_viewport)), screen);
     final close = t.getRect(_button('close'));
@@ -490,45 +397,11 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets(
-      'hybrid desktop still accepts touch pinch and twist without losing buttons',
-      (t) async {
-    await _host(t, GlobalKey(), const Size(800, 600), desktop: true);
-    await _waitFor(t, find.byKey(_picture));
-    expect(_button('rotate-left'), findsOneWidget);
-    final center = t.getRect(find.byKey(_viewport)).center;
-    final left =
-        await t.startGesture(center - const Offset(70, 0), pointer: 21);
-    final right =
-        await t.startGesture(center + const Offset(70, 0), pointer: 22);
-    for (var step = 1; step <= 6; step++) {
-      final arm =
-          Offset(math.cos(step * .1), math.sin(step * .1)) * (70.0 + 12 * step);
-      await left.moveTo(center - arm);
-      await right.moveTo(center + arm);
-      await t.pump();
-    }
-    await left.up();
-    await right.up();
-    await t.pumpAndSettle();
-    expect(_zoom(t), greaterThan(1.1));
-    expect(_angle(t).abs(), greaterThan(.2));
-    await t.tap(_button('reset'));
-    await t.pumpAndSettle();
-    expect(_angle(t), closeTo(0, .01));
-    expect(_zoom(t), closeTo(1, .01));
-    expect(t.takeException(), isNull);
-  });
-
-  testWidgets(
-      'narrow desktop/ink fits rotated image and handles viewport resize',
+  testWidgets('narrow ink viewer fits image and handles viewport resize',
       (t) async {
     final key = GlobalKey();
-    await _host(t, key, const Size(320, 240), desktop: true, ink: true);
+    await _host(t, key, const Size(320, 240), ink: true);
     await _waitFor(t, find.byKey(_picture));
-    await t.ensureVisible(_button('rotate-right'));
-    await t.tap(_button('rotate-right'));
-    await t.pumpAndSettle();
     final before = _worldBounds(t, find.byKey(_picture));
     final viewport = t.getRect(find.byKey(_viewport));
     expect(before.height, lessThanOrEqualTo(viewport.height + .1));
@@ -545,14 +418,13 @@ void main() {
     t.view.physicalSize = const Size(320, 110);
     await t.pumpAndSettle();
     expect(_button('close'), findsOneWidget);
-    expect(_button('fit'), findsNothing);
+    expect(_button('reset'), findsNothing);
     expect(t.takeException(), isNull);
   });
 
   for (final data in ['invalid-data', 'data:image/png;base64,YmFk']) {
     testWidgets('invalid image can be dismissed without save/share', (t) async {
-      await _host(t, GlobalKey(), const Size(390, 844),
-          desktop: false, image: data);
+      await _host(t, GlobalKey(), const Size(390, 844), image: data);
       await _waitFor(t, find.text('Unable to display this image'));
       expect(t.widget<ui.AnxPress>(_button('download')).onTap, isNull);
       expect(t.widget<ui.AnxPress>(_button('share')).onTap, isNull);

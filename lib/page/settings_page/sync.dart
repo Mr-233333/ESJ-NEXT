@@ -11,9 +11,7 @@ import 'package:anx_reader/utils/get_path/backup_restore_app.dart';
 import 'package:anx_reader/utils/get_path/databases_path.dart';
 import 'package:anx_reader/utils/get_path/get_base_path.dart';
 import 'package:anx_reader/utils/get_path/get_temp_dir.dart';
-import 'package:anx_reader/utils/get_path/storage_migration.dart';
 import 'package:anx_reader/utils/log/common.dart';
-import 'package:anx_reader/utils/platform_utils.dart';
 import 'package:anx_reader/utils/save_file_to_download.dart';
 import 'package:anx_reader/utils/sync_test_helper.dart';
 import 'package:anx_reader/utils/toast/common.dart';
@@ -163,9 +161,6 @@ class _SyncSettingState extends ConsumerState<SyncSetting> {
     _exporting = true;
     final l10n = L10n.of(context);
     try {
-      if (hasPendingStorageMigration) {
-        throw StateError('Restart Anx Reader to finish moving its storage');
-      }
       // Preferences and platform path providers are only safe on the main
       // isolate. Resolve them before dispatching the ZIP writer.
       final tempDir = await getAnxTempDir();
@@ -178,7 +173,6 @@ class _SyncSettingState extends ConsumerState<SyncSetting> {
         documentsPath: documentsPath,
         databasesDirPath: databasesDirPath,
         preferences: preferences,
-        ohos: AnxPlatform.isOhos,
         prepare: (run) => withReaderLoading(
           context: context,
           label: l10n.exporting,
@@ -245,9 +239,6 @@ class _SyncSettingState extends ConsumerState<SyncSetting> {
     if (!mounted) return;
 
     try {
-      if (hasPendingStorageMigration) {
-        throw StateError('Restart Anx Reader to finish moving its storage');
-      }
       await withReaderLoading(
         context: context,
         label: L10n.of(context).importing,
@@ -270,7 +261,6 @@ Future<String?> exportBackupToDestination({
   required String documentsPath,
   required String databasesDirPath,
   required Map<String, dynamic> preferences,
-  required bool ohos,
   required Future<String?> Function(File) save,
   Future<File> Function(Future<File> Function())? prepare,
 }) async {
@@ -287,7 +277,6 @@ Future<String?> exportBackupToDestination({
           'documentsPath': documentsPath,
           'databasesDirPath': databasesDirPath,
           'prefsBackupFilePath': prefs.path,
-          'ohos': ohos.toString(),
         }),
       );
     }
@@ -322,13 +311,7 @@ Future<String> createZipFile(Map<String, String> params) async {
   encoder.create(zipPath);
   var closed = false;
   try {
-    if (params['ohos'] == 'true') {
-      // OHOS uses a system-managed location; preserve the existing portable
-      // archive layout rather than exposing other system database files.
-      await encoder.addFile(dbFile, 'databases/app_database.db');
-    } else {
-      await encoder.addDirectory(dbDir);
-    }
+    await encoder.addDirectory(dbDir);
 
     for (final dir in [
       getFileDir(path: docPath),
@@ -344,8 +327,7 @@ Future<String> createZipFile(Map<String, String> params) async {
     return zipPath;
   } finally {
     if (!closed) {
-      // Best effort release of the encoder/OS file handle, especially on
-      // Windows where an open handle otherwise blocks cleanup on failure.
+      // Release the encoder before cleaning up the temporary archive.
       try {
         await encoder.close();
       } catch (_) {

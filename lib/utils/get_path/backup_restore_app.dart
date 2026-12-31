@@ -4,12 +4,10 @@ import 'package:anx_reader/utils/get_path/backup_restore.dart';
 import 'package:anx_reader/utils/get_path/get_base_path.dart';
 import 'package:anx_reader/utils/platform_utils.dart';
 import 'package:flutter/foundation.dart';
-import 'package:sqflite/sqflite.dart';
 import 'package:anx_platform_plugins/database.dart';
 
 Future<BackupRestore> backupRestoreForStorage() async {
-  final usesFfi =
-      AnxPlatform.isWindows || AnxPlatform.isLinux || AnxPlatform.isIOS;
+  final usesFfi = AnxPlatform.isIOS;
   if (usesFfi) sqfliteFfiInit();
   return BackupRestore(
     container: await getAnxStorageContainerPath(),

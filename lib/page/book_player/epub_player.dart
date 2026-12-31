@@ -19,7 +19,6 @@ import 'package:anx_reader/models/reading_rules.dart';
 import 'package:anx_reader/models/search_result_model.dart';
 import 'package:anx_reader/models/toc_item.dart';
 import 'package:anx_reader/page/book_player/reading_info_bar.dart';
-import 'package:anx_reader/page/home_page.dart';
 import 'package:anx_reader/page/reading_page.dart';
 import 'package:anx_reader/providers/book_list.dart';
 import 'package:anx_reader/providers/book_toc.dart';
@@ -166,9 +165,6 @@ class EpubPlayerState extends ConsumerState<EpubPlayer>
   }
 
   void restoreReaderFocus() {
-    // CEF may still hold GTK/browser focus after a page click dismissed the
-    // menu; release it so arrow keys reach Flutter again.
-    _send(_bridge?.setBrowserFocus(false));
     _send(_bridge?.resetClickSuppress());
     readingPageKey.currentState?.requestReaderFocus();
   }
@@ -308,7 +304,6 @@ class EpubPlayerState extends ConsumerState<EpubPlayer>
     _send(_startReaderSearch(sanitized));
   }
 
-  Future<void> runAiBookSearch(String keyword) => _startReaderSearch(keyword);
 
   Future<void> _startReaderSearch(String query) async {
     final bridge = _bridge;
@@ -1146,7 +1141,6 @@ class EpubPlayerState extends ConsumerState<EpubPlayer>
 
     final webView = EpubWebView(
       url: generatedUrl,
-      webViewEnvironment: webViewEnvironment,
       initialSettings: initialSettings,
       contextMenu: contextMenu,
       onWebViewCreated: onWebViewCreated,

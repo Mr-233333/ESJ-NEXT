@@ -13,7 +13,6 @@ import 'package:anx_reader/enums/sync_direction.dart';
 import 'package:anx_reader/enums/sync_trigger.dart';
 import 'package:anx_reader/l10n/generated/L10n.dart';
 import 'package:anx_reader/main.dart';
-import 'package:anx_reader/utils/platform_utils.dart';
 import 'package:anx_reader/models/ai_quick_prompt_chip.dart';
 import 'package:anx_reader/models/book.dart';
 import 'package:anx_reader/models/read_theme.dart';
@@ -22,7 +21,6 @@ import 'package:anx_reader/page/book_player/epub_player.dart';
 import 'package:anx_reader/providers/sync.dart';
 import 'package:anx_reader/service/ai/index.dart';
 import 'package:anx_reader/service/ai/prompt_generate.dart';
-import 'package:anx_reader/utils/env_var.dart';
 import 'package:anx_reader/utils/toast/common.dart';
 import 'package:anx_reader/utils/ui/status_bar.dart';
 import 'package:anx_reader/widgets/ai/ai_chat_stream.dart';
@@ -222,15 +220,6 @@ class ReadingPageState extends ConsumerState<ReadingPage>
     if (_readerFocusNode.hasFocus) {
       _readerFocusNode.unfocus();
     }
-    // Linux CEF keeps an internal "browser focused" flag and will eat keys
-    // (TOC search, Write Idea, etc.). Blur the document and clear CEF focus.
-    if (AnxPlatform.isLinux) {
-      final c = epubPlayerKey.currentState?.webViewController;
-      c?.execute(
-        "try { document.activeElement && document.activeElement.blur(); } catch (_) {}",
-      );
-      c?.setBrowserFocus(false);
-    }
   }
 
   // Future<void> _attachVolumeKeyListener() async {
@@ -262,10 +251,8 @@ class ReadingPageState extends ConsumerState<ReadingPage>
   bool _isEditingText() => isPrimaryFocusEditingText();
 
   /// Fallback global keyboard handler when the reader [Focus] node loses focus
-  /// (e.g. after closing the TOC drawer, dismissing the AI panel, or when
-  /// Linux CEF steals GTK focus). Handles page-turn shortcuts while chrome is
-  /// hidden, but never when a drawer, secondary route, modal, or text input
-  /// is active.
+  /// after closing reader panels. Page-turn shortcuts stay disabled while
+  /// a drawer, secondary route, modal, or text input is active.
   bool _globalReaderKeyHandler(KeyEvent event) {
     if (!mounted) return false;
     final isCurrentRoute = ModalRoute.of(context)?.isCurrent == true;
@@ -862,7 +849,7 @@ class ReadingPageState extends ConsumerState<ReadingPage>
               },
             ),
             actions: [
-              if (EnvVar.enableAIFeature) aiButton,
+              aiButton,
               IconButton(
                 icon: const ui.AnxLineIcon(ui.AnxGlyph.copy),
                 tooltip: L10n.of(context).readingPageCopyChapterContent,

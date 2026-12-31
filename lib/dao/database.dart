@@ -164,38 +164,18 @@ class DBHelper {
   Future<Database> initDB() => database;
 
   Future<Database> _openDatabase() async {
-    int dbVersion = currentDbVersion;
-    switch (AnxPlatform.type) {
-      case AnxPlatformEnum.macos:
-      case AnxPlatformEnum.android:
-      case AnxPlatformEnum.ohos:
-        final databasePath = await getAnxDataBasesPath();
-        final path = join(databasePath, 'app_database.db');
-        return await openDatabase(
-          path,
-          version: dbVersion,
-          onCreate: (db, version) => onUpgradeDatabase(db, 0, version),
-          onUpgrade: onUpgradeDatabase,
-        );
-      case AnxPlatformEnum.ios:
-      case AnxPlatformEnum.windows:
-      case AnxPlatformEnum.linux:
-        sqfliteFfiInit();
-        databaseFactory = databaseFactoryFfi;
-
-        final databasePath = await getAnxDataBasesPath();
-        AnxLog.info('Database: database path: $databasePath');
-        final path = join(databasePath, 'app_database.db');
-
-        return await databaseFactory.openDatabase(
-          path,
-          options: OpenDatabaseOptions(
-            version: dbVersion,
-            onCreate: (db, version) => onUpgradeDatabase(db, 0, version),
-            onUpgrade: onUpgradeDatabase,
-          ),
-        );
+    if (AnxPlatform.isIOS) {
+      sqfliteFfiInit();
+      databaseFactory = databaseFactoryFfi;
     }
+    final databasePath = await getAnxDataBasesPath();
+    final path = join(databasePath, 'app_database.db');
+    return openDatabase(
+      path,
+      version: currentDbVersion,
+      onCreate: (db, version) => onUpgradeDatabase(db, 0, version),
+      onUpgrade: onUpgradeDatabase,
+    );
   }
 
   static Future<void> close() => _connection.close();

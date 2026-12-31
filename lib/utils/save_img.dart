@@ -2,7 +2,6 @@ import 'package:anx_reader/l10n/generated/L10n.dart';
 import 'package:anx_reader/main.dart';
 import 'package:anx_reader/utils/log/common.dart';
 import 'package:anx_reader/utils/platform_utils.dart';
-import 'package:anx_reader/utils/save_file_to_download.dart';
 import 'package:anx_reader/utils/toast/common.dart';
 import 'package:anx_reader/widgets/common/reader_dialog.dart';
 import 'package:device_info_plus/device_info_plus.dart';
@@ -123,25 +122,6 @@ class SaveImg {
     }
   }
 
-  // windows just save the image to the download path
-  static Future<bool> windowsImgSaver(
-    Uint8List img,
-    String extension,
-    String name,
-  ) async {
-    String? path = await saveFileToDownload(
-      bytes: img,
-      fileName: '$name.$extension',
-      mimeType: 'image/$extension',
-    );
-    if (path == null) {
-      return false;
-    }
-    AnxToast.show(
-        '「$name.$extension」${L10n.of(navigatorKey.currentContext!).commonSaved}');
-    return true;
-  }
-
   static Future<bool> iosImgSaver(
     Uint8List img,
     String extension,
@@ -157,16 +137,9 @@ class SaveImg {
   ) async {
     String picName =
         "AnxReader_${name}_${DateTime.now().toString().replaceAll(RegExp(r'[- :]'), '').split('.').first}";
-    switch (AnxPlatform.type) {
-      case AnxPlatformEnum.android:
-        return await androidImgSaver(img, extension, picName);
-      case AnxPlatformEnum.windows:
-      case AnxPlatformEnum.macos:
-      case AnxPlatformEnum.linux:
-        return await windowsImgSaver(img, extension, picName);
-      case AnxPlatformEnum.ohos:
-      case AnxPlatformEnum.ios:
-        return await iosImgSaver(img, extension, name);
+    if (AnxPlatform.isAndroid) {
+      return androidImgSaver(img, extension, picName);
     }
+    return iosImgSaver(img, extension, name);
   }
 }

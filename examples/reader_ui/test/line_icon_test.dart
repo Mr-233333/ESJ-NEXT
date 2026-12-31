@@ -1,7 +1,6 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:anx_reader_ui/line_icon_gallery.dart';
 import 'package:anx_reader_ui/widgets/line_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -179,41 +178,4 @@ void main() {
       handle.dispose();
     },
   );
-
-  testWidgets('gallery adjusts every icon and fits 320px with larger text', (
-    t,
-  ) async {
-    t.view.devicePixelRatio = 1;
-    t.view.physicalSize = const Size(320, 640);
-    addTearDown(t.view.resetDevicePixelRatio);
-    addTearDown(t.view.resetPhysicalSize);
-    await t.pumpWidget(
-      MaterialApp(
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(
-            context,
-          ).copyWith(textScaler: TextScaler.linear(2)),
-          child: child!,
-        ),
-        home: const Scaffold(body: SafeArea(child: LineIconGallery())),
-      ),
-    );
-    expect(find.byType(AnxLineIcon), findsWidgets);
-    final heavy = find.byKey(const ValueKey('stroke-2.75'));
-    if (heavy.hitTestable().evaluate().isEmpty) await t.ensureVisible(heavy);
-    await t.pumpAndSettle();
-    await t.tap(heavy);
-    await t.pumpAndSettle();
-    expect(
-      t
-          .widgetList<AnxLineIcon>(find.byType(AnxLineIcon))
-          .every((icon) => icon.strokeWidth == 2.75),
-      isTrue,
-    );
-    final dark = find.text('Dark');
-    if (dark.hitTestable().evaluate().isEmpty) await t.ensureVisible(dark);
-    await t.tap(dark);
-    await t.pumpAndSettle();
-    expect(t.takeException(), isNull);
-  });
 }

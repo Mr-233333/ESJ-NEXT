@@ -6,7 +6,6 @@ import 'package:anx_reader/page/home_page/statistics_page.dart';
 import 'package:anx_reader/page/search/search_page.dart';
 import 'package:anx_reader/ui/book_row.dart';
 import 'package:anx_reader/ui/theme.dart';
-import 'package:anx_reader/utils/env_var.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart' show AppBar, IconButton, Scaffold;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -55,7 +54,7 @@ class StartContent extends ConsumerWidget {
           onTap: () =>
               openTool(l.navBarNotes, const NotesPage(), searchNotes: true),
         ),
-      if (Prefs().bottomNavigatorShowAI && EnvVar.enableAIFeature)
+      if (Prefs().bottomNavigatorShowAI)
         GlassListTile(
           leading: const Icon(CupertinoIcons.sparkles),
           title: Text(l.navBarAI),

@@ -11,7 +11,6 @@ class _FakeEpubWebViewController implements EpubWebViewController {
   final List<String> executed = [];
   final List<String> evaluated = [];
   final List<String> asyncBodies = [];
-  final List<bool> focusCalls = [];
   final Map<String, EpubJavaScriptHandler> handlers = {};
 
   Future<void> Function(String source)? onExecute;
@@ -52,10 +51,7 @@ class _FakeEpubWebViewController implements EpubWebViewController {
     handlers[handlerName] = callback;
   }
 
-  @override
-  Future<void> setBrowserFocus(bool focus) async {
-    focusCalls.add(focus);
-  }
+
 }
 
 void main() {
@@ -341,9 +337,7 @@ void main() {
         expect(bridge.isDisposed, isTrue);
 
         await bridge.nextPage();
-        await bridge.setBrowserFocus(false);
         expect(fake.executed, isEmpty);
-        expect(fake.focusCalls, isEmpty);
 
         expect(await fake.handlers['onRelocated']!(const []), isNull);
         expect(callbackCount, 1);

@@ -41,7 +41,7 @@ void handleWebviewVersion(String message) {
     int appleWebkitVersion =
         int.tryParse(message.split('AppleWebKit/')[1].split('.')[0]) ?? -1;
 
-    bool isApple = AnxPlatform.isIOS || AnxPlatform.isMacOS;
+    bool isApple = AnxPlatform.isIOS;
 
     if ((!isApple && (webviewVersion < minWebviewVersion)) ||
         (isApple && (appleWebkitVersion < 605))) {

@@ -50,10 +50,6 @@ class TypedReaderBridge {
     for (final cancel in _pending.values.toList()) {
       cancel();
     }
-    final controller = _controller;
-    if (controller is BoundedEpubAsyncController) {
-      (controller as BoundedEpubAsyncController).cancelPendingReaderCalls();
-    }
   }
 
   /// Complete immediately on disposal/timeout, ignoring stale plugin replies.
@@ -124,14 +120,6 @@ class TypedReaderBridge {
     );
   }
 
-  Future<void> setBrowserFocus(bool focus) async {
-    if (_disposed) return;
-    await _bounded(
-      () => _controller.setBrowserFocus(focus),
-      operation: 'setBrowserFocus',
-    );
-  }
-
   Future<void> _executeSafe(String source, {String? operation}) async {
     if (_disposed) return;
     await _bounded(
@@ -157,18 +145,10 @@ class TypedReaderBridge {
     required String operation,
     Duration? timeout,
   }) async {
-    final effectiveTimeout = timeout ?? defaultTimeout;
-    final controller = _controller;
     final result = await _bounded(
-      () => controller is BoundedEpubAsyncController
-          ? (controller as BoundedEpubAsyncController)
-              .callAsyncJavaScriptBounded(
-              functionBody: functionBody,
-              timeout: effectiveTimeout,
-            )
-          : controller.callAsyncJavaScript(functionBody: functionBody),
+      () => _controller.callAsyncJavaScript(functionBody: functionBody),
       operation: operation,
-      timeout: effectiveTimeout,
+      timeout: timeout,
     );
     if (result.error != null) {
       // Keep native exception text, which may contain book contents, out of

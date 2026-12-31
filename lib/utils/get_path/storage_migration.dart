@@ -91,55 +91,8 @@ enum StorageMigrationStartup { none, switched, failed }
 
 StorageMigrationStartup storageMigrationStartup = StorageMigrationStartup.none;
 
-RandomAccessFile? _windowsStorageSessionLock;
-
-/// An open Windows reader holds a shared lock. Migration needs exclusivity,
-/// so other current reader instances cannot keep writing the old library.
-Future<void> initialiseWindowsStorageSession() async {
-  if (_windowsStorageSessionLock != null) return;
-  RandomAccessFile? lock;
-  try {
-    final root = Directory(await getDefaultStoragePath());
-    await root.create(recursive: true);
-    lock = await File(p.join(root.path, '.anx-reader-storage.lock'))
-        .open(mode: FileMode.append);
-    if (hasPendingStorageMigration) {
-      var exclusive = false;
-      try {
-        await lock.lock(FileLock.exclusive, 0, 1);
-        exclusive = true;
-      } on FileSystemException {
-        // Another reader still needs the old location; leave the request
-        // pending until all instances have closed.
-      }
-      if (exclusive) {
-        try {
-          await Prefs().prefs.reload();
-          await completePendingStorageMigration();
-        } finally {
-          await lock.unlock(0, 1);
-        }
-      }
-    }
-    await lock.lock(FileLock.blockingShared, 0, 1);
-    await Prefs().prefs.reload();
-    invalidateDocumentsPathCache();
-    _windowsStorageSessionLock = lock;
-  } catch (e) {
-    try {
-      await lock?.close();
-    } catch (closeError) {
-      debugPrint('Could not close the Windows storage lock: $closeError');
-    }
-    if (hasPendingStorageMigration) {
-      storageMigrationStartup = StorageMigrationStartup.failed;
-    }
-    debugPrint('Could not initialise Windows storage session: $e');
-  }
-}
-
-/// Runs only at Windows startup, before the app opens its own library. Never
-/// deletes the source. Failed destinations and removable disks are safe to retry.
+/// Finishes a queued library move before opening the database.
+/// Never deletes the source. Failed destinations are safe to retry.
 Future<void> completePendingStorageMigration() async {
   final prefs = Prefs().prefs;
   final raw = prefs.getString(_pendingKey);

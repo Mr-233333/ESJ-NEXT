@@ -158,7 +158,7 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       await Prefs().initPrefs();
       PathProviderPlatform.instance = _TestPaths(dir.path);
-      if (Platform.isMacOS) databaseFactoryOrNull = databaseFactoryFfiNoIsolate;
+      databaseFactoryOrNull = databaseFactoryFfiNoIsolate;
       await initBasePath(refresh: true);
       final file = await File(
         p.join(getFileDir().path, 'sample with spaces.epub'),

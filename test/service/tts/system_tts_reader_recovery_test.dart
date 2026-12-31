@@ -4,7 +4,6 @@ import 'package:anx_reader/config/shared_preference_provider.dart';
 import 'package:anx_reader/service/reader_bridge/typed_reader_bridge.dart';
 import 'package:anx_reader/service/tts/base_tts.dart';
 import 'package:anx_reader/service/tts/system_tts.dart';
-import 'package:anx_reader/utils/platform_utils.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -34,12 +33,6 @@ void main() {
     });
 
     final tts = SystemTts();
-    if (AnxPlatform.isLinux) {
-      // The app intentionally disables native system speech on Linux.
-      // The real platform channel scenario runs on macOS/Windows.
-      return;
-    }
-
     await tts.init(() async {}, () async => 'first', () async => 'previous');
     await tts.stop();
     calls.clear();

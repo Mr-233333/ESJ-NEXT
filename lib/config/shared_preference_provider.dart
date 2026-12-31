@@ -38,7 +38,6 @@ import 'package:anx_reader/models/reading_info.dart';
 import 'package:anx_reader/models/reading_rules.dart';
 import 'package:anx_reader/models/user_prompt.dart';
 import 'package:anx_reader/widgets/statistic/dashboard_tiles/dashboard_tile_registry.dart';
-import 'package:anx_reader/models/window_info.dart';
 import 'package:anx_reader/service/ai/tools/ai_tool_registry.dart';
 import 'package:anx_reader/service/translate/index.dart';
 import 'package:anx_reader/utils/get_current_language_code.dart';
@@ -931,19 +930,6 @@ class Prefs extends ChangeNotifier {
     }
   }
 
-  set windowInfo(WindowInfo info) {
-    prefs.setString('windowInfo', jsonEncode(info.toJson()));
-    notifyListeners();
-  }
-
-  WindowInfo get windowInfo {
-    String? windowInfoJson = prefs.getString('windowInfo');
-    if (windowInfoJson == null) {
-      return const WindowInfo(x: 0, y: 0, width: 0, height: 0);
-    }
-    return WindowInfo.fromJson(jsonDecode(windowInfoJson));
-  }
-
   /// Custom storage path for Windows/macOS
   String? get customStoragePath => prefs.getString('customStoragePath');
 
@@ -1577,28 +1563,6 @@ class Prefs extends ChangeNotifier {
       return null;
     }
     return jsonDecode(configJson) as Map<String, dynamic>;
-  }
-
-  set iapPurchaseStatus(bool isPurchased) {
-    prefs.setBool('iapPurchaseStatus', isPurchased);
-    // notifyListeners();
-  }
-
-  bool get iapPurchaseStatus {
-    return prefs.getBool('iapPurchaseStatus') ?? false;
-  }
-
-  set iapLastCheckTime(DateTime checkTime) {
-    prefs.setString('iapLastCheckTime', checkTime.toIso8601String());
-    // notifyListeners();
-  }
-
-  DateTime get iapLastCheckTime {
-    String? lastCheckTimeStr = prefs.getString('iapLastCheckTime');
-    if (lastCheckTimeStr == null) {
-      return DateTime(1970, 1, 1);
-    }
-    return DateTime.parse(lastCheckTimeStr);
   }
 
   WritingModeEnum get writingMode {

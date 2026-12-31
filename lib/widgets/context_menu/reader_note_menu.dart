@@ -53,7 +53,6 @@ class ReaderNoteMenuState extends State<ReaderNoteMenu> {
   void _focusNoteField() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      // Hand keyboard to Flutter; CEF otherwise keeps GTK/CEF focus.
       readingPageKey.currentState?.releaseReaderFocusForChrome();
       _noteFocusNode.requestFocus();
     });

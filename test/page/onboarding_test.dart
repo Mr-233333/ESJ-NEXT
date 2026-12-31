@@ -1,7 +1,6 @@
 import 'package:anx_reader/config/shared_preference_provider.dart';
 import 'package:anx_reader/l10n/generated/L10n.dart';
 import 'package:anx_reader/page/onboarding_screen.dart';
-import 'package:anx_reader/utils/env_var.dart';
 import 'package:anx_reader/widgets/common/reader_component_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,7 +9,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('store build gates onboarding on the existing privacy agreement',
+  testWidgets('mobile onboarding keeps all steps and can be skipped',
       (tester) async {
     SharedPreferences.setMockInitialValues({});
     await Prefs().initPrefs();
@@ -34,25 +33,14 @@ void main() {
     await tester.pumpAndSettle();
     final intro = find.byType(IntroductionScreen);
     final config = tester.widget<IntroductionScreen>(intro);
-    expect(config.pages!.length, EnvVar.isOhosStore ? 4 : 5);
-    if (!EnvVar.isOhosStore) {
-      expect(config.globalHeader, isNotNull);
-      expect(find.text('同意'), findsNothing);
-      return;
-    }
-    expect(config.globalHeader, isNull);
-    expect(config.isProgressTap, isFalse);
-    expect(config.scrollPhysics, isA<NeverScrollableScrollPhysics>());
-    expect(find.text('用户协议').hitTestable(), findsOneWidget);
-    expect(find.text('隐私政策').hitTestable(), findsOneWidget);
-    await tester.drag(find.byType(PageView), const Offset(-320, 0));
-    await tester.pumpAndSettle();
-    expect(tester.state<IntroductionScreenState>(intro).getCurrentPage(), 0);
+    expect(config.pages!.length, 5);
+    expect(config.globalHeader, isNotNull);
+    expect(config.isProgressTap, isTrue);
+    expect(config.scrollPhysics, isA<BouncingScrollPhysics>());
     expect(completed, isFalse);
-    await tester.tap(find.text('同意'));
+    await tester.tap(find.text(L10n.of(tester.element(intro)).onboardingSkip));
     await tester.pumpAndSettle();
-    expect(tester.state<IntroductionScreenState>(intro).getCurrentPage(), 1);
-    expect(tester.widget<IntroductionScreen>(intro).isProgressTap, isTrue);
+    expect(completed, isTrue);
     expect(tester.takeException(), isNull);
   });
 }

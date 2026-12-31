@@ -12,9 +12,9 @@ import 'package:anx_reader/widgets/common/reader_component_theme.dart';
 import 'package:anx_reader/widgets/common/reader_dialog.dart';
 import 'package:anx_reader/utils/get_path/backup_restore.dart';
 import 'package:archive/archive_io.dart';
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -100,7 +100,6 @@ void main() {
           documentsPath: fixture.library.path,
           databasesDirPath: fixture.db.path,
           preferences: {'synthetic': true},
-          ohos: false,
           save: save,
         );
 
@@ -171,7 +170,6 @@ void main() {
           documentsPath: fixture.library.path,
           databasesDirPath: fixture.db.path,
           preferences: {'marker': marker},
-          ohos: false,
           save: (file) async {
             paths.add(file.path);
             if (paths.length == 2) bothReady.complete();
@@ -187,33 +185,6 @@ void main() {
     expect(await fixture.cache.list().toList(), isEmpty);
   });
 
-  test('OHOS database gets its canonical ZIP path and no unrelated files',
-      () async {
-    final fixture = await _Fixture.create();
-    addTearDown(() => fixture.root.delete(recursive: true));
-    final systemDb =
-        await Directory(p.join(fixture.root.path, 'system-db')).create();
-    await File(p.join(systemDb.path, backupDatabaseName)).writeAsString('db');
-    await File(p.join(systemDb.path, 'unrelated.db'))
-        .writeAsString('unrelated');
-    await exportBackupToDestination(
-      tempDir: fixture.cache,
-      documentsPath: fixture.library.path,
-      databasesDirPath: systemDb.path,
-      preferences: {},
-      ohos: true,
-      save: (file) async {
-        final archive = ZipDecoder().decodeBytes(await file.readAsBytes());
-        final names = archive.files.map((file) => file.name).toList();
-        expect(names.where((name) => name == 'databases/$backupDatabaseName'),
-            hasLength(1));
-        expect(names.any((name) => name.contains('unrelated.db')), isFalse);
-        expect(names, containsAll(['file/book.epub', backupPreferencesName]));
-        return null;
-      },
-    );
-    expect(await fixture.cache.list().toList(), isEmpty);
-  });
   testWidgets('actual Settings Export closes loading and permits retry/cancel',
       (tester) async {
     final fixture = await tester.runAsync(_Fixture.create);
@@ -221,12 +192,23 @@ void main() {
     final f = fixture!;
     final previousPath = PathProviderPlatform.instance;
     final downloads = Directory(p.join(f.root.path, 'downloads'))..createSync();
-    final picker = _ExportPicker(downloads);
-    PathProviderPlatform.instance = _ExportPaths(f, downloads);
-    FilePicker.platform = picker;
+    const saveDialog = MethodChannel('flutter_file_dialog');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    var saveCalls = 0;
+    var cancelSave = false;
+    messenger.setMockMethodCallHandler(saveDialog, (call) async {
+      expect(call.method, 'saveFile');
+      saveCalls++;
+      if (cancelSave) return null;
+      final source = File(call.arguments['sourceFilePath'] as String);
+      final filename = call.arguments['fileName'] as String;
+      return source.copySync(p.join(downloads.path, filename)).path;
+    });
+    PathProviderPlatform.instance = _ExportPaths(f);
     SharedPreferences.setMockInitialValues({'synthetic': 'backup'});
     invalidateDocumentsPathCache();
     addTearDown(() {
+      messenger.setMockMethodCallHandler(saveDialog, null);
       PathProviderPlatform.instance = previousPath;
       invalidateDocumentsPathCache();
       f.root.deleteSync(recursive: true);
@@ -294,18 +276,14 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
     await tester.pumpAndSettle();
 
-    // On macOS the actual saveFileToDownload path uses the mocked picker.
-    // Windows/Linux export directly; the helper test covers cancellation there.
-    if (Platform.isMacOS) {
-      picker.cancel = true;
-      await tester.runAsync(() => tester.tap(button));
-      await waitUntil(() => picker.calls == 2 && f.cache.listSync().isEmpty);
-      expect(find.byType(ReaderDialog), findsNothing);
-      expect(downloads.listSync(), hasLength(1));
-      expect(find.text(l10n.commonCanceled), findsOneWidget);
-      await tester.pump(const Duration(seconds: 3));
-      await tester.pumpAndSettle();
-    }
+    cancelSave = true;
+    await tester.runAsync(() => tester.tap(button));
+    await waitUntil(() => saveCalls == 2 && f.cache.listSync().isEmpty);
+    expect(find.byType(ReaderDialog), findsNothing);
+    expect(downloads.listSync(), hasLength(1));
+    expect(find.text(l10n.commonCanceled), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
 }
@@ -332,36 +310,12 @@ class _Fixture {
 }
 
 class _ExportPaths extends PathProviderPlatform {
-  _ExportPaths(this.fixture, this.downloads);
+  _ExportPaths(this.fixture);
   final _Fixture fixture;
-  final Directory downloads;
   @override
   Future<String> getApplicationDocumentsPath() async => fixture.library.path;
   @override
   Future<String> getApplicationSupportPath() async => fixture.library.path;
   @override
   Future<String> getTemporaryPath() async => fixture.cache.path;
-  @override
-  Future<String?> getDownloadsPath() async => downloads.path;
-}
-
-class _ExportPicker extends FilePicker {
-  _ExportPicker(this.downloads);
-  final Directory downloads;
-  int calls = 0;
-  bool cancel = false;
-  @override
-  Future<String?> saveFile({
-    String? dialogTitle,
-    String? fileName,
-    String? initialDirectory,
-    FileType type = FileType.any,
-    List<String>? allowedExtensions,
-    Uint8List? bytes,
-    bool lockParentWindow = false,
-  }) async {
-    calls++;
-    expect(fileName, isNotNull);
-    return cancel ? null : p.join(downloads.path, fileName!);
-  }
 }

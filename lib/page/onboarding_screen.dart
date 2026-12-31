@@ -1,8 +1,5 @@
 import 'package:anx_reader/widgets/common/reader_dropdown.dart';
-import 'dart:io';
 
-import 'package:anx_reader/utils/env_var.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:anx_reader/page/settings_page/appearance.dart';
 import 'package:flutter/material.dart';
 import 'package:introduction_screen/introduction_screen.dart';
@@ -22,87 +19,62 @@ class OnboardingScreen extends StatefulWidget {
 }
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
-  final GlobalKey<IntroductionScreenState> _introKey =
-      GlobalKey<IntroductionScreenState>();
-  bool _acceptedPolicy = !EnvVar.isOhosStore;
-  int _currentPage = 0;
-
   @override
   Widget build(BuildContext context) {
-    return PopScope(
-      canPop: _acceptedPolicy,
-      child: IntroductionScreen(
-        key: _introKey,
-        globalBackgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        allowImplicitScrolling: true,
-        infiniteAutoScroll: false,
-        globalHeader: EnvVar.isOhosStore
-            ? null
-            : Align(
-                alignment: Alignment.topRight,
-                child: SafeArea(
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 16, right: 16),
-                    child: _buildSkipButton(),
-                  ),
-                ),
-              ),
-        pages: [
-          _buildWelcomePage(),
-          _buildAppearancePage(),
-          _buildSyncPage(),
-          if (EnvVar.enableAIFeature) _buildAIPage(),
-          _buildCompletePage(),
-        ],
-        onChange: (page) => setState(() => _currentPage = page),
-        canProgress: (page) => _acceptedPolicy || page == 0,
-        isProgressTap: _acceptedPolicy,
-        scrollPhysics: _acceptedPolicy
-            ? const BouncingScrollPhysics()
-            : const NeverScrollableScrollPhysics(),
-        overrideNext: EnvVar.isOhosStore && _currentPage == 0
-            ? TextButton(
-                onPressed: () {
-                  setState(() => _acceptedPolicy = true);
-                  _introKey.currentState?.next();
-                },
-                child: const Text('同意'),
-              )
-            : null,
-        onDone: _onIntroEnd,
-        onSkip: _onIntroEnd,
-        showSkipButton: false, // We handle skip in globalHeader
-        showBackButton: true,
-        showNextButton: true,
-        skipOrBackFlex: 0,
-        nextFlex: 0,
-        showBottomPart: true,
-        curve: Curves.fastLinearToSlowEaseIn,
-        controlsMargin: const EdgeInsets.all(16),
-        controlsPadding: const EdgeInsets.fromLTRB(8.0, 4.0, 8.0, 4.0),
-        dotsDecorator: DotsDecorator(
-          size: const Size(10.0, 10.0),
-          color: Theme.of(context).colorScheme.surfaceContainerHighest,
-          activeSize: const Size(22.0, 10.0),
-          activeColor: Theme.of(context).colorScheme.primary,
-          activeShape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(Radius.circular(25.0)),
+    return IntroductionScreen(
+      globalBackgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      allowImplicitScrolling: true,
+      infiniteAutoScroll: false,
+      globalHeader: Align(
+        alignment: Alignment.topRight,
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 16, right: 16),
+            child: _buildSkipButton(),
           ),
         ),
-        next: Icon(
-          Icons.arrow_forward,
+      ),
+      pages: [
+        _buildWelcomePage(),
+        _buildAppearancePage(),
+        _buildSyncPage(),
+        _buildAIPage(),
+        _buildCompletePage(),
+      ],
+      scrollPhysics: const BouncingScrollPhysics(),
+      onDone: _onIntroEnd,
+      onSkip: _onIntroEnd,
+      showSkipButton: false, // We handle skip in globalHeader
+      showBackButton: true,
+      showNextButton: true,
+      skipOrBackFlex: 0,
+      nextFlex: 0,
+      showBottomPart: true,
+      curve: Curves.fastLinearToSlowEaseIn,
+      controlsMargin: const EdgeInsets.all(16),
+      controlsPadding: const EdgeInsets.fromLTRB(8.0, 4.0, 8.0, 4.0),
+      dotsDecorator: DotsDecorator(
+        size: const Size(10.0, 10.0),
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        activeSize: const Size(22.0, 10.0),
+        activeColor: Theme.of(context).colorScheme.primary,
+        activeShape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(25.0)),
+        ),
+      ),
+      next: Icon(
+        Icons.arrow_forward,
+        color: Theme.of(context).colorScheme.primary,
+      ),
+      back: Icon(
+        Icons.arrow_back,
+        color: Theme.of(context).colorScheme.onSurface.withAlpha(150),
+      ),
+      done: Text(
+        L10n.of(context).onboardingDone,
+        style: TextStyle(
+          fontWeight: FontWeight.w600,
           color: Theme.of(context).colorScheme.primary,
-        ),
-        back: Icon(
-          Icons.arrow_back,
-          color: Theme.of(context).colorScheme.onSurface.withAlpha(150),
-        ),
-        done: Text(
-          L10n.of(context).onboardingDone,
-          style: TextStyle(
-            fontWeight: FontWeight.w600,
-            color: Theme.of(context).colorScheme.primary,
-          ),
         ),
       ),
     );
@@ -122,40 +94,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   PageViewModel _buildWelcomePage() {
-    if (EnvVar.isOhosStore) {
-      return PageViewModel(
-        title: L10n.of(context).onboardingWelcomeTitle,
-        image: Image.asset('assets/icon/G19.png', width: 108, height: 108),
-        bodyWidget: Column(
-          children: [
-            const Text('一款功能强大的电子书阅读器，支持多种格式，提供跨平台同步能力'),
-            const SizedBox(height: 24),
-            const Text('本应用不会收集或存储您的任何用户信息，更多细节请阅读并同意用户协议和隐私政策。'),
-            Wrap(
-              alignment: WrapAlignment.center,
-              children: [
-                TextButton(
-                  onPressed: () => launchUrl(
-                    Uri.parse('https://anx.anxcye.com/terms'),
-                    mode: LaunchMode.externalApplication,
-                  ),
-                  child: const Text('用户协议'),
-                ),
-                TextButton(
-                  onPressed: () => launchUrl(
-                    Uri.parse('https://anx.anxcye.com/privacy'),
-                    mode: LaunchMode.externalApplication,
-                  ),
-                  child: const Text('隐私政策'),
-                ),
-              ],
-            ),
-            TextButton(onPressed: () => exit(0), child: const Text('拒绝并退出')),
-          ],
-        ),
-        decoration: _getPageDecoration(),
-      );
-    }
     return PageViewModel(
       title: L10n.of(context).onboardingWelcomeTitle,
       body: L10n.of(context).onboardingWelcomeBody,
@@ -585,7 +523,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   void _onIntroEnd() async {
-    if (!_acceptedPolicy) return;
     widget.onComplete();
   }
 }

@@ -1,5 +1,5 @@
 name: anx_reader_ui
-description: Interactive Flutter component preview for Anx Reader.
+description: Shared Flutter widgets and a statistics layout used by ESJ NEXT.
 publish_to: none
 
 environment:
