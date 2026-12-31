@@ -26,6 +26,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   late final ScrollController _scrollController =
       widget.controller ?? ScrollController();
   @override
+  void dispose() {
+    if (widget.controller == null) _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final accent =
@@ -49,13 +55,16 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               child: SettingsBody(
                 controller: _scrollController,
                 primary: accent,
-                wordmarkStyle: theme.textTheme.displayLarge?.copyWith(
-                  color: accent,
-                  fontSize: 94,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -5,
+                wordmark: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Image.asset('assets/icon/G19.png', width: 48, height: 48),
+                    const SizedBox(width: 12),
+                    Text('ESJ NEXT', style: theme.textTheme.headlineSmall
+                        ?.copyWith(fontWeight: FontWeight.w800)),
+                  ],
                 ),
-                wordmarkPadding: const EdgeInsets.fromLTRB(0, 62, 0, 26),
+                wordmarkPadding: const EdgeInsets.fromLTRB(16, 20, 16, 28),
                 groupRows: (rows) => FilledContainer(
                   margin: const EdgeInsets.symmetric(horizontal: 20),
                   radius: 24,

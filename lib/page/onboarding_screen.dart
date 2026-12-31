@@ -125,7 +125,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     if (EnvVar.isOhosStore) {
       return PageViewModel(
         title: L10n.of(context).onboardingWelcomeTitle,
-        image: _buildIconPage(Icons.book_outlined),
+        image: Image.asset('assets/icon/G19.png', width: 108, height: 108),
         bodyWidget: Column(
           children: [
             const Text('一款功能强大的电子书阅读器，支持多种格式，提供跨平台同步能力'),
@@ -159,7 +159,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     return PageViewModel(
       title: L10n.of(context).onboardingWelcomeTitle,
       body: L10n.of(context).onboardingWelcomeBody,
-      image: _buildIconPage(Icons.book_outlined),
+      image: Image.asset('assets/icon/G19.png', width: 108, height: 108),
       decoration: _getPageDecoration(),
     );
   }
@@ -292,6 +292,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
     Widget buildThemeColorSelector() {
       final List<Color> themeColors = [
+        const Color(0xffa21b39),
         Colors.purple,
         Colors.indigo,
         Colors.blue,

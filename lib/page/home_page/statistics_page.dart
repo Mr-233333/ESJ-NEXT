@@ -43,6 +43,7 @@ class _StatisticPageState extends State<StatisticPage> {
     final numberOfBook = await readingTimeDao.selectTotalNumberOfBook();
     final numberOfDate = await readingTimeDao.selectTotalNumberOfDate();
     final numberOfNotes = await readingTimeDao.selectTotalNumberOfNotes();
+    if (!mounted) return;
     setState(() {
       totalNumberOfBook = numberOfBook;
       totalNumberOfDate = numberOfDate;
@@ -54,6 +55,12 @@ class _StatisticPageState extends State<StatisticPage> {
   void initState() {
     setNumbers();
     super.initState();
+  }
+
+  @override
+  void dispose() {
+    if (widget.controller == null) _scrollController.dispose();
+    super.dispose();
   }
 
   @override

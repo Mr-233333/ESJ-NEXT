@@ -25,7 +25,9 @@ import 'package:anx_reader/utils/window_position_validator.dart';
 import 'package:anx_reader/utils/windows_close_handoff.dart';
 import 'package:anx_reader/widgets/common/reader_component_theme.dart';
 import 'package:audio_service/audio_service.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:heroine/heroine.dart';
 import 'package:provider/provider.dart' as provider;
@@ -42,6 +44,12 @@ MigrationCheckResult? _migrationCheckResult;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  LicenseRegistry.addLicense(() async* {
+    for (final name in ['Anx-Reader', 'foliate-js', 'SourceHanSerif', 'fflate', 'prism', 'zipjs']) {
+      yield LicenseEntryWithLineBreaks(
+        [name], await rootBundle.loadString('assets/notices/$name.txt'));
+    }
+  });
   await Prefs().initPrefs();
   if (AnxPlatform.isWindows) await initialiseWindowsStorageSession();
   HttpOverrides.global = AnxHttpProxyOverrides();
@@ -280,7 +288,7 @@ class _MyAppState extends ConsumerState<MyApp>
             localeListResolutionCallback: _resolveLocale,
             localizationsDelegates: L10n.localizationsDelegates,
             supportedLocales: L10n.supportedLocales,
-            title: 'Anx Reader',
+            title: 'ESJ NEXT',
             themeMode: prefsNotifier.themeMode,
             theme: colorSchema(prefsNotifier, context, Brightness.light),
             darkTheme: colorSchema(prefsNotifier, context, Brightness.dark),

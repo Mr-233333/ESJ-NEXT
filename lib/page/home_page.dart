@@ -3,11 +3,7 @@ import 'package:anx_reader/dao/database.dart';
 import 'package:anx_reader/enums/sync_direction.dart';
 import 'package:anx_reader/enums/sync_trigger.dart';
 import 'package:anx_reader/l10n/generated/L10n.dart';
-import 'package:anx_reader/page/home_page/ai_page.dart';
 import 'package:anx_reader/page/home_page/bookshelf_page.dart';
-import 'package:anx_reader/page/home_page/notes_page.dart';
-import 'package:anx_reader/page/home_page/settings_page.dart';
-import 'package:anx_reader/page/home_page/statistics_page.dart';
 import 'package:anx_reader/providers/iap.dart';
 import 'package:anx_reader/providers/sync.dart';
 import 'package:anx_reader/service/initialization_check.dart';
@@ -19,7 +15,9 @@ import 'package:anx_reader/utils/get_path/get_temp_dir.dart';
 import 'package:anx_reader/utils/load_default_font.dart';
 import 'package:anx_reader/utils/log/common.dart';
 import 'package:anx_reader/utils/platform_utils.dart';
-import 'package:anx_reader/widgets/ai/ai_chat_stream.dart';
+import 'package:anx_reader/page/home_page/start_page.dart';
+import 'package:anx_reader/page/home_page/catalog_page.dart';
+import 'package:flutter/services.dart';
 import 'package:anx_reader/widgets/common/reader_component_theme.dart';
 import 'package:anx_reader/widgets/common/reader_dialog.dart';
 import 'package:anx_reader/widgets/settings/about.dart';
@@ -40,10 +38,6 @@ class HomePage extends ConsumerStatefulWidget {
 }
 
 class _HomePageState extends ConsumerState<HomePage> {
-  String _currentTab = 'bookshelf';
-
-  bool? _expanded;
-
   @override
   void initState() {
     super.initState();
@@ -130,157 +124,134 @@ class _HomePageState extends ConsumerState<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    List<Map<String, dynamic>> navBarItems = [
-      {
-        'icon': ui.AnxGlyph.shelf,
-        'label': L10n.of(context).navBarBookshelf,
-        'identifier': 'bookshelf'
-      },
-      if (Prefs().bottomNavigatorShowStatistics)
-        {
-          'icon': ui.AnxGlyph.bars,
-          'label': L10n.of(context).navBarStatistics,
-          'identifier': 'statistics'
-        },
-      if (Prefs().bottomNavigatorShowAI && EnvVar.enableAIFeature)
-        {
-          'icon': ui.AnxGlyph.spark,
-          'label': L10n.of(context).navBarAI,
-          'identifier': 'ai'
-        },
-      if (Prefs().bottomNavigatorShowNote)
-        {
-          'icon': ui.AnxGlyph.note,
-          'label': L10n.of(context).navBarNotes,
-          'identifier': 'notes'
-        },
-      {
-        'icon': ui.AnxGlyph.settings,
-        'label': L10n.of(context).navBarSettings,
-        'identifier': 'settings'
-      },
-    ];
+    return const HomeNavigation();
+  }
+}
 
-    int currentIndex = navBarItems
-        .indexWhere((element) => element['identifier'] == _currentTab);
-    if (currentIndex == -1) {
-      currentIndex = 0;
-      _currentTab = 'bookshelf';
-    }
+class HomeNavigation extends StatefulWidget {
+  const HomeNavigation({super.key});
 
-    Widget pages(
-      int index,
-      BoxConstraints constraints,
-      ScrollController? controller,
-    ) {
-      final page = [
-        BookshelfPage(controller: controller),
-        if (Prefs().bottomNavigatorShowStatistics)
-          StatisticPage(controller: controller),
-        if (Prefs().bottomNavigatorShowAI && EnvVar.enableAIFeature)
-          AiChatStream(),
-        if (Prefs().bottomNavigatorShowNote) NotesPage(controller: controller),
-        SettingsPage(controller: controller),
-      ];
-      return page[index];
-    }
+  @override
+  State<HomeNavigation> createState() => _HomeNavigationState();
+}
 
-    void onBottomTap(int index, bool fromRail) {
-      VibrationService.heavy();
-      if (navBarItems[index]['identifier'] == 'ai' && !fromRail) {
-        showHomeAiSheet(context);
-        return;
-      }
-      setState(() {
-        _currentTab = navBarItems[index]['identifier'];
-      });
-    }
+enum _Tab { home, library, store, search }
 
+class _HomeNavigationState extends State<HomeNavigation> {
+  _Tab current = _Tab.home;
+
+  void select(_Tab tab) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    if (tab != current) setState(() => current = tab);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = L10n.of(context);
     final destinations = [
-      for (final item in navBarItems)
-        (
-          item['identifier'] as String,
-          item['label'] as String,
-          item['icon'] as ui.AnxGlyph
-        ),
+      ('home', strings.esjHome, ui.AnxGlyph.home),
+      ('bookshelf', strings.navBarBookshelf, ui.AnxGlyph.shelf),
+      ('store', strings.esjStore, ui.AnxGlyph.book),
+      ('search', strings.contextMenuSearch, ui.AnxGlyph.search),
     ];
+
+    Widget page(ScrollController? controller) => switch (current) {
+          _Tab.home => StartPage(
+              controller: controller, openLibrary: () => select(_Tab.library)),
+          _Tab.library => BookshelfPage(controller: controller),
+          _Tab.store || _Tab.search => CatalogPage(
+              key: ValueKey(current),
+              controller: controller,
+              search: current == _Tab.search),
+        };
 
     Widget navigation(bool wide) => ReaderComponentTheme.ensure(
           context,
           ui.AnxNavigation(
             items: destinations,
-            current: currentIndex,
+            current: current.index,
             wide: wide,
-            onSelect: (index) => onBottomTap(index, wide),
+            onSelect: (index) {
+              VibrationService.heavy();
+              select(_Tab.values[index]);
+            },
           ),
         );
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        _expanded ??= constraints.maxWidth > 1000;
-        if (constraints.maxWidth > 600) {
-          return Scaffold(
-            extendBody: true,
-            body: Row(
-              children: [
-                SafeArea(
-                  bottom: false,
-                  child: SizedBox(
-                    width: 123,
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.all(14),
-                      child: Column(
-                        children: [
-                          IconButton(
-                            tooltip: L10n.of(context).appAbout,
-                            onPressed: openAboutDialog,
-                            icon: Image.asset(
-                              'assets/icon/Anx-logo-tined.png',
-                              width: 32,
-                              height: 32,
-                              color: Theme.of(context).colorScheme.secondary,
-                            ),
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return PopScope<void>(
+      canPop: current == _Tab.home,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) select(_Tab.home);
+      },
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            if (constraints.maxWidth > 600) {
+              return Scaffold(
+                extendBody: true,
+                body: Row(
+                  children: [
+                    SafeArea(
+                      bottom: false,
+                      child: SizedBox(
+                        width: 123,
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.all(14),
+                          child: Column(
+                            children: [
+                              IconButton(
+                                tooltip: L10n.of(context).appAbout,
+                                onPressed: openAboutDialog,
+                                icon: Image.asset(
+                                  'assets/icon/G19.png',
+                                  width: 32,
+                                  height: 32,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              navigation(true),
+                            ],
                           ),
-                          const SizedBox(height: 8),
-                          navigation(true),
-                        ],
+                        ),
                       ),
                     ),
-                  ),
+                    Expanded(child: page(null)),
+                  ],
                 ),
-                Expanded(child: pages(currentIndex, constraints, null)),
-              ],
-            ),
-          );
-        } else {
-          if (navBarItems[currentIndex]['identifier'] == 'ai') {
-            currentIndex = 0;
-          }
-          return Scaffold(
-            extendBody: true,
-            body: BottomBar(
-              width:
-                  constraints.maxWidth < 350 ? constraints.maxWidth - 20 : 330,
-              body: (_, controller) =>
-                  pages(currentIndex, constraints, controller),
-              duration: ui.AnxTheme.maybeOf(context)?.motion == false
-                  ? Duration.zero
-                  : const Duration(milliseconds: 120),
-              hideOnScroll: Prefs().autoHideBottomBar,
-              scrollOpposite: false,
-              curve: Curves.easeIn,
-              barColor: Colors.transparent,
-              iconDecoration: BoxDecoration(
-                color: Prefs().autoHideBottomBar
-                    ? Theme.of(context).colorScheme.primary
-                    : Colors.transparent,
-                borderRadius: BorderRadius.circular(500),
-              ),
-              child: navigation(false),
-            ),
-          );
-        }
-      },
+              );
+            } else {
+              return Scaffold(
+                extendBody: true,
+                body: BottomBar(
+                  key: ValueKey(current),
+                  width: constraints.maxWidth < 350
+                      ? constraints.maxWidth - 20
+                      : 330,
+                  body: (_, controller) => page(controller),
+                  duration: ui.AnxTheme.maybeOf(context)?.motion == false
+                      ? Duration.zero
+                      : const Duration(milliseconds: 120),
+                  hideOnScroll: Prefs().autoHideBottomBar,
+                  scrollOpposite: false,
+                  curve: Curves.easeIn,
+                  barColor: Colors.transparent,
+                  iconDecoration: BoxDecoration(
+                    color: Prefs().autoHideBottomBar
+                        ? Theme.of(context).colorScheme.primary
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(500),
+                  ),
+                  child: MediaQuery.viewInsetsOf(context).bottom > 0
+                      ? const SizedBox.shrink()
+                      : navigation(false),
+                ),
+              );
+            }
+          },
+        ),
+      ),
     );
   }
 }

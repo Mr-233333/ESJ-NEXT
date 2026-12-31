@@ -184,6 +184,7 @@ class SettingsBody extends StatelessWidget {
     required this.more,
     required this.about,
     this.purchase,
+    this.wordmark,
     this.wordmarkStyle,
     this.wordmarkPadding = const EdgeInsets.fromLTRB(0, 60, 0, 20),
     this.groupRows,
@@ -192,6 +193,7 @@ class SettingsBody extends StatelessWidget {
   });
 
   final Color primary;
+  final Widget? wordmark;
   final TextStyle? wordmarkStyle;
   final EdgeInsetsGeometry wordmarkPadding;
   final Widget Function(Widget)? groupRows;
@@ -211,7 +213,7 @@ class SettingsBody extends StatelessWidget {
             fit: BoxFit.scaleDown,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 500),
-              child: Text(
+              child: wordmark ?? Text(
                 'Anx',
                 style:
                     wordmarkStyle ??

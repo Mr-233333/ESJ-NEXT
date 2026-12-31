@@ -18,8 +18,8 @@ class EnvVar {
 
   static bool get showIapPlaceHolder => isOhosStore;
 
-  static bool get enableCheckUpdate =>
-      !isStoreBuild && !isFdroid && !isOhosStore;
+  // Upstream packages cannot update this independently signed application.
+  static bool get enableCheckUpdate => false;
   static bool get enableDonation => !isStoreBuild && !isOhosStore;
   static bool get enableInAppPurchase => isStoreBuild;
 

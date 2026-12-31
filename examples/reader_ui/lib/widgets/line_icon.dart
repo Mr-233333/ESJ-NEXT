@@ -12,6 +12,7 @@ enum AnxGlyph {
   close,
   check,
   more,
+  home,
   book,
   shelf,
   bookmark,
@@ -368,6 +369,9 @@ class _GlyphPainter extends CustomPainter {
         for (final x in [5.0, 12.0, 19.0]) {
           dot(x, 12);
         }
+      case AnxGlyph.home:
+        lines([(3, 10.5), (12, 3), (21, 10.5), (21, 20), (15, 20),
+          (15, 13), (9, 13), (9, 20), (3, 20)], close: true);
       case AnxGlyph.book:
         path(
           Path()

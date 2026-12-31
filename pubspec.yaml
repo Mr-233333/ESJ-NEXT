@@ -2,7 +2,7 @@ name: anx_reader
 description: "An e-book reader."
 publish_to: 'none'
 
-version: 1.15.0+6386
+version: 0.1.0-alpha.1+1
 
 environment:
   sdk: '>=3.5.2 <4.0.0'
@@ -181,6 +181,7 @@ flutter:
     - assets/images/book_share/
     - assets/images/bgimg/
     - assets/icon/
+    - assets/notices/
     - assets/CHANGELOG.md
 
   fonts:

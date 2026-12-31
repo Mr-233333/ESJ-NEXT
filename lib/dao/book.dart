@@ -39,6 +39,18 @@ class BookDao extends BaseDao {
     return selectBooks(includeDeleted: false);
   }
 
+  // The shelf's last-read sort uses update_time. Exclude freshly imported
+  // books and ignore the current shelf's tag and reading-status filters.
+  Future<List<Book>> selectRecentBooks() {
+    return queryList(
+      table,
+      mapper: Book.fromDb,
+      where: "is_deleted = 0 AND (last_read_position != '' OR reading_percentage > 0)",
+      orderBy: 'update_time DESC, id DESC',
+      limit: 4,
+    );
+  }
+
   Future<Book> selectBookById(int id) async {
     final book = await querySingle(
       table,

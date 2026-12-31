@@ -335,7 +335,20 @@ class BookshelfPageState extends ConsumerState<BookshelfPage>
               }
             }
             return books.isEmpty
-                ? const Center(child: BookshelfTips())
+                ? Center(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 108),
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        const BookshelfTips(),
+                        const SizedBox(height: 16),
+                        FilledButton.icon(
+                          onPressed: _importBook,
+                          icon: const Icon(Icons.add_rounded),
+                          label: Text(L10n.of(context).esjImport),
+                        ),
+                      ]),
+                    ),
+                  )
                 : ReorderableBuilder(
                     // lock all index of books
                     lockedIndices: lockedIndices,
@@ -407,6 +420,15 @@ class BookshelfPageState extends ConsumerState<BookshelfPage>
 
     Widget body = Column(
       children: [
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 6, 20, 10),
+            child: Text(L10n.of(context).navBarBookshelf,
+                style: Theme.of(context).textTheme.headlineLarge
+                    ?.copyWith(fontWeight: FontWeight.w800)),
+          ),
+        ),
         buildFilterBar(),
         Expanded(
           child: DropTarget(
@@ -506,6 +528,7 @@ class BookshelfPageState extends ConsumerState<BookshelfPage>
         const SyncButton(),
         IconButton(
           icon: const ui.AnxLineIcon(ui.AnxGlyph.add),
+          tooltip: L10n.of(context).esjImport,
           onPressed: _importBook,
         ),
         ReaderComponentTheme.ensure(

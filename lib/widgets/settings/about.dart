@@ -117,15 +117,16 @@ Future<void> openAboutDialog() async {
                   padding: const EdgeInsets.fromLTRB(0, 0, 0, 5),
                   child: Center(
                     child: Text(
-                      'Anx',
+                      'ESJ NEXT',
                       style: TextStyle(
-                        fontSize: 50,
+                        fontSize: 30,
                         fontWeight: FontWeight.bold,
                         color: Theme.of(context).colorScheme.primary,
                       ),
                     ),
                   ),
                 ),
+                Text(L10n.of(context).esjCredits, textAlign: TextAlign.center),
                 const Divider(),
                 ListTile(
                   title: Text(L10n.of(context).appVersion),
@@ -152,7 +153,7 @@ Future<void> openAboutDialog() async {
                   onTap: () {
                     showLicensePage(
                       context: context,
-                      applicationName: 'Anx',
+                      applicationName: 'ESJ NEXT',
                       applicationVersion: version,
                     );
                   },
