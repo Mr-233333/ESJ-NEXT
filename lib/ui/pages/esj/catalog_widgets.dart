@@ -3,12 +3,13 @@ import 'dart:async';
 import 'package:anx_reader/l10n/generated/L10n.dart';
 import 'package:anx_reader/service/esj/catalog.dart';
 import 'package:anx_reader/service/esj/catalog_client.dart';
+import 'package:anx_reader/service/esj/session.dart';
 import 'package:anx_reader/ui/pages/esj_account.dart';
-import 'package:anx_reader/ui/pages/start.dart' show EsjEmpty;
 import 'package:anx_reader/ui/theme.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 class EsjCover extends ConsumerWidget {
   const EsjCover(this.book, {super.key, required this.width});
@@ -18,35 +19,52 @@ class EsjCover extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final url = book.cover;
-    final bytes =
-        url == null ? null : ref.watch(esjCoverProvider(url)).valueOrNull;
-    final placeholder = ColoredBox(
-      color: EsjTheme.accent(context).withValues(alpha: .12),
-      child: Center(
-        child: Icon(CupertinoIcons.book,
-            size: width * .30, color: EsjTheme.accent(context)),
-      ),
+    final listed = book.cover;
+    final fallback = ref.watch(
+      esjDetailCoversProvider.select((covers) => covers[book.id]),
     );
+    final original =
+        listed == null ? null : ref.watch(esjCoverProvider(listed));
+    final alternate = fallback != null &&
+            fallback != listed &&
+            (original == null || original.hasError)
+        ? ref.watch(esjCoverProvider(fallback))
+        : null;
+    final result = alternate ?? original;
     final decodeWidth =
         (MediaQuery.devicePixelRatioOf(context) * width).round();
+
+    Widget placeholder({required bool missing}) => ColoredBox(
+          color: Color.alphaBlend(
+            EsjTheme.secondary(context).withValues(alpha: .11),
+            EsjTheme.surface(context),
+          ),
+          child: missing
+              ? Center(
+                  child: Icon(CupertinoIcons.book,
+                      size: width * .27, color: EsjTheme.secondary(context)),
+                )
+              : null,
+        );
+
+    final bytes = result?.valueOrNull;
     return ExcludeSemantics(
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(width > 80 ? 9 : 5),
+        borderRadius: BorderRadius.circular(width > 80 ? 8 : 5),
         child: SizedBox(
           width: width,
           height: width * 1.48,
-          child: bytes == null
-              ? placeholder
-              : ColoredBox(
+          child: bytes != null
+              ? ColoredBox(
                   color: EsjTheme.surface(context),
                   child: Image.memory(
                     bytes,
                     cacheWidth: decodeWidth,
                     fit: BoxFit.contain,
-                    errorBuilder: (_, __, ___) => placeholder,
+                    errorBuilder: (_, __, ___) => placeholder(missing: true),
                   ),
-                ),
+                )
+              : placeholder(missing: result?.isLoading != true),
         ),
       ),
     );
@@ -119,8 +137,9 @@ String esjIssueMessage(L10n l, Object? error) => switch (error) {
           EsjCatalogIssue.certificate => l.esjAccountCertificate,
           EsjCatalogIssue.blocked => l.esjSourceUnavailable,
           EsjCatalogIssue.challenge => l.esjAccountChallenge,
+          EsjCatalogIssue.restricted => l.esjCatalogRestricted,
           EsjCatalogIssue.signIn => l.esjCatalogSignInRequired,
-          EsjCatalogIssue.missing => l.esjSourceUnavailable,
+          EsjCatalogIssue.missing => l.esjCatalogMissing,
           EsjCatalogIssue.changed => l.esjCatalogChanged,
         },
       _ => l.esjAccountNetwork,
@@ -136,22 +155,87 @@ class EsjCatalogError extends StatelessWidget {
     final l = L10n.of(context);
     final signIn = error is EsjCatalogFailure &&
         (error as EsjCatalogFailure).issue == EsjCatalogIssue.signIn;
-    return Column(
-      children: [
-        EsjEmpty(
-          icon: CupertinoIcons.exclamationmark_circle,
-          title: esjIssueMessage(l, error),
-          action: l.commonRetry,
-          onTap: retry,
-        ),
-        if (signIn)
-          CupertinoButton(
-            onPressed: () => openEsjAccount(context),
-            child: Text(l.esjAccountSignIn),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 9),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: EsjTheme.surface(context),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: EsjTheme.secondary(context).withValues(alpha: .18),
           ),
-      ],
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(esjIssueMessage(l, error),
+                  style: TextStyle(color: EsjTheme.secondary(context))),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  if (signIn)
+                    EsjCatalogAction(
+                      label: l.esjAccountSignIn,
+                      onTap: () => openEsjAccount(context),
+                      primary: true,
+                    ),
+                  EsjCatalogAction(label: l.commonRetry, onTap: retry),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
+}
+
+class EsjCatalogAction extends StatelessWidget {
+  const EsjCatalogAction({
+    super.key,
+    required this.label,
+    required this.onTap,
+    this.primary = false,
+    this.enabled = true,
+  });
+
+  final String label;
+  final VoidCallback onTap;
+  final bool primary, enabled;
+
+  @override
+  Widget build(BuildContext context) => GlassButton.custom(
+        label: label,
+        onTap: onTap,
+        enabled: enabled,
+        surfaceStyle: GlassSurfaceStyle.solid,
+        shape: const LiquidRoundedSuperellipse(borderRadius: 13),
+        color: primary ? EsjTheme.accent(context) : EsjTheme.surface(context),
+        stretch: 0,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: Center(
+              widthFactor: 1,
+              heightFactor: 1,
+              child: Text(label,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: primary
+                        ? CupertinoTheme.of(context).primaryContrastingColor
+                        : EsjTheme.label(context),
+                  )),
+            ),
+          ),
+        ),
+      );
 }
 
 class EsjListContent extends ConsumerStatefulWidget {
@@ -159,9 +243,11 @@ class EsjListContent extends ConsumerStatefulWidget {
     super.key,
     required this.url,
     required this.onOpen,
+    this.layout,
   });
   final Uri url;
   final ValueChanged<EsjBook> onOpen;
+  final Widget Function(List<EsjBook> books)? layout;
 
   @override
   ConsumerState<EsjListContent> createState() => EsjListContentState();
@@ -179,16 +265,25 @@ class EsjListContentState extends ConsumerState<EsjListContent> {
     super.dispose();
   }
 
-  void refresh() {
+  void _clearPages() {
     _pageRequest?.cancel();
-    setState(() {
-      _pageRequest = null;
-      _pages.clear();
-      _visited.clear();
-      _error = null;
-    });
-    ref.read(esjCatalogClientProvider).forget(widget.url);
-    ref.invalidate(esjListingProvider(widget.url));
+    _pageRequest = null;
+    _pages.clear();
+    _visited.clear();
+    _error = null;
+  }
+
+  Future<void> refresh() async {
+    setState(_clearPages);
+    ref.read(esjSessionProvider.notifier).retryCatalog();
+    ref.invalidate(esjCoverProvider);
+    try {
+      final provider = esjListingProvider(widget.url);
+      ref.invalidate(provider);
+      await ref.read(provider.future);
+    } catch (_) {
+      // The provider presents a typed failure in the list.
+    }
   }
 
   Future<void> _more(Uri target) async {
@@ -219,8 +314,10 @@ class EsjListContentState extends ConsumerState<EsjListContent> {
   @override
   Widget build(BuildContext context) {
     final l = L10n.of(context);
+    ref.listen(esjCatalogRevisionProvider, (_, __) => _clearPages());
     final result = ref.watch(esjListingProvider(widget.url));
     return result.when(
+      skipLoadingOnRefresh: false,
       loading: () => const SliverToBoxAdapter(
         child: Center(child: CupertinoActivityIndicator()),
       ),
@@ -234,20 +331,23 @@ class EsjListContentState extends ConsumerState<EsjListContent> {
         }.values.toList();
         if (books.isEmpty) {
           return SliverToBoxAdapter(
-              child: EsjEmpty(
-            icon: CupertinoIcons.search,
-            title: l.esjCatalogNoResults,
-          ));
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: Text(l.esjCatalogNoResults,
+                  style: TextStyle(color: EsjTheme.secondary(context))),
+            ),
+          );
         }
         final next = (_pages.lastOrNull ?? first).next;
         return SliverMainAxisGroup(slivers: [
-          SliverList.builder(
-            itemCount: books.length,
-            itemBuilder: (context, index) {
-              final book = books[index];
-              return EsjCatalogRow(book, onTap: () => widget.onOpen(book));
-            },
-          ),
+          widget.layout?.call(books) ??
+              SliverList.builder(
+                itemCount: books.length,
+                itemBuilder: (context, index) {
+                  final book = books[index];
+                  return EsjCatalogRow(book, onTap: () => widget.onOpen(book));
+                },
+              ),
           if (next != null && next != widget.url && !_visited.contains(next))
             SliverToBoxAdapter(
               child: Padding(
@@ -257,9 +357,12 @@ class EsjListContentState extends ConsumerState<EsjListContent> {
                     : _error != null
                         ? EsjCatalogError(_error,
                             retry: () => unawaited(_more(next)))
-                        : CupertinoButton(
-                            onPressed: () => _more(next),
-                            child: Text(l.esjLoadMore),
+                        : Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: EsjCatalogAction(
+                              label: l.esjLoadMore,
+                              onTap: () => unawaited(_more(next)),
+                            ),
                           ),
               ),
             ),

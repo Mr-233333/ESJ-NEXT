@@ -1,28 +1,48 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:anx_reader/service/esj/catalog.dart';
-import 'package:anx_reader/service/esj/client.dart';
+import 'package:anx_reader/service/esj/catalog_web.dart';
+import 'package:anx_reader/service/esj/session.dart';
 import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
-import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 final esjCatalogClientProvider = Provider<EsjCatalogClient>((ref) {
-  final client = EsjCatalogClient();
+  final client = EsjCatalogClient(
+      onSessionLost: () {
+        ref.read(esjSessionProvider.notifier).catalogExpired();
+      },
+      hasProfile: () => ref.read(esjSessionProvider).profile != null);
+  ref.listen(esjCatalogRevisionProvider, (_, __) => client.resetAudience());
   ref.onDispose(client.close);
   return client;
 });
 
 final esjListingProvider = FutureProvider.autoDispose.family<EsjListing, Uri>(
   (ref, uri) {
+    ref.watch(esjCatalogRevisionProvider);
+    if (ref.watch(esjCatalogPausedProvider)) {
+      throw const EsjCatalogFailure(EsjCatalogIssue.signIn);
+    }
     final token = CancelToken();
     ref.onDispose(token.cancel);
     return ref.watch(esjCatalogClientProvider).list(uri, token);
   },
 );
+
+final esjDetailProvider =
+    FutureProvider.autoDispose.family<EsjBookDetail, EsjBook>((ref, book) {
+  ref.watch(esjCatalogRevisionProvider);
+  if (ref.watch(esjCatalogPausedProvider)) {
+    throw const EsjCatalogFailure(EsjCatalogIssue.signIn);
+  }
+  final token = CancelToken();
+  ref.onDispose(token.cancel);
+  return ref.watch(esjCatalogClientProvider).detail(book, token);
+});
 
 final esjCoverProvider = FutureProvider.autoDispose.family<Uint8List, Uri>(
   (ref, uri) {
@@ -32,61 +52,122 @@ final esjCoverProvider = FutureProvider.autoDispose.family<Uint8List, Uri>(
   },
 );
 
-// Bypass the app-wide opt-in for untrusted certificates on WebDAV/user servers.
+final esjDetailCoversProvider =
+    NotifierProvider<EsjDetailCovers, Map<String, Uri>>(EsjDetailCovers.new);
+
+class EsjDetailCovers extends Notifier<Map<String, Uri>> {
+  @override
+  Map<String, Uri> build() {
+    ref.watch(esjCatalogRevisionProvider);
+    return const {};
+  }
+
+  void remember(EsjBook book) {
+    final url = book.cover;
+    if (url == null || state[book.id] == url) return;
+    final updated = {...state}..remove(book.id);
+    updated[book.id] = url;
+    if (updated.length > 80) updated.remove(updated.keys.first);
+    state = updated;
+  }
+}
+
+// Covers use system TLS trust even when private WebDAV enables custom trust.
 class _StrictHttpOverrides extends HttpOverrides {}
 
 class EsjCatalogClient {
-  EsjCatalogClient() {
+  EsjCatalogClient({
+    required this.onSessionLost,
+    required this.hasProfile,
+  }) {
     _http.httpClientAdapter = IOHttpClientAdapter(
-      createHttpClient: () => _StrictHttpOverrides().createHttpClient(null),
+      createHttpClient: () => _StrictHttpOverrides().createHttpClient(null)
+        ..findProxy = ((_) => 'DIRECT')
+        ..maxConnectionsPerHost = 3
+        ..connectionFactory = _connectCover,
     );
   }
 
+  final void Function() onSessionLost;
+  final bool Function() hasProfile;
   final _http = Dio(BaseOptions(
-    connectTimeout: const Duration(seconds: 7),
-    receiveTimeout: const Duration(seconds: 10),
+    connectTimeout: const Duration(seconds: 10),
+    receiveTimeout: const Duration(seconds: 18),
     responseType: ResponseType.stream,
     followRedirects: false,
     validateStatus: (_) => true,
   ));
-  final _listings = <Uri, ({DateTime at, EsjListing data})>{};
   final _covers = <Uri, Uint8List>{};
+  final _unavailable = <Uri, ({DateTime until, EsjCatalogIssue issue})>{};
   int _coverSize = 0;
+  Future<void> _metadataTail = Future.value();
+  bool _sawMember = false;
 
   void close() => _http.close(force: true);
 
-  void forget(Uri uri) => _listings.remove(uri);
+  void resetAudience() => _sawMember = false;
 
-  Future<EsjListing> list(Uri url, CancelToken cancel) async {
+  Future<EsjListing> list(Uri url, CancelToken cancel) {
     if (!EsjCatalog.isListing(url)) {
       throw const EsjCatalogFailure(EsjCatalogIssue.blocked);
     }
-    final cached = _listings[url];
-    if (cached != null &&
-        DateTime.now().difference(cached.at) < const Duration(minutes: 3)) {
-      return cached.data;
-    }
-    final (finalUrl, html) = await _html(url, cancel);
-    final data = EsjCatalog.parseListing(finalUrl, html);
-    _listings.remove(url);
-    _listings[url] = (at: DateTime.now(), data: data);
-    if (_listings.length > 24) _listings.remove(_listings.keys.first);
-    return data;
+    return _metadata(url, cancel, (page) {
+      return EsjCatalog.parseListing(page.url, page.html);
+    });
   }
 
-  Future<EsjBookDetail> detail(EsjBook book, CancelToken cancel,
-      {bool useSession = false}) async {
+  Future<EsjBookDetail> detail(EsjBook book, CancelToken cancel) {
     if (EsjCatalog.bookId(book.url) != book.id) {
       throw const EsjCatalogFailure(EsjCatalogIssue.blocked);
     }
-    if (useSession) return _sessionDetail(book, cancel);
-    final (url, body) = await _html(book.url, cancel);
-    return EsjCatalog.parseDetail(url, book, body);
+    return _metadata(book.url, cancel, (page) {
+      return EsjCatalog.parseDetail(page.url, book, page.html);
+    });
+  }
+
+  Future<T> _metadata<T>(
+    Uri url,
+    CancelToken cancel,
+    T Function(CatalogPage) parse,
+  ) {
+    // One native metadata view at a time. Canceled queued requests never mount.
+    final job = _metadataTail.then((_) async {
+      if (cancel.isCancelled) throw cancel.cancelError!;
+      try {
+        final page = await visitCatalog(url, cancel);
+        if (cancel.isCancelled) throw cancel.cancelError!;
+        if (page.signedIn == false && (_sawMember || hasProfile())) {
+          throw const EsjCatalogFailure(EsjCatalogIssue.signIn);
+        }
+        final data = parse(page);
+        _sawMember |= page.signedIn == true;
+        return data;
+      } on EsjCatalogFailure catch (error) {
+        if (!cancel.isCancelled &&
+            error.issue == EsjCatalogIssue.signIn &&
+            (_sawMember || hasProfile())) {
+          _sawMember = false;
+          onSessionLost();
+        }
+        rethrow;
+      }
+    });
+    _metadataTail =
+        job.then<void>((_) {}, onError: (Object _, StackTrace __) {});
+    return Future.any([
+      job,
+      cancel.whenCancel.then<T>((error) => throw error),
+    ]);
   }
 
   Future<Uint8List> cover(Uri uri, CancelToken cancel) async {
     if (!EsjCatalog.isCover(uri)) {
       throw const EsjCatalogFailure(EsjCatalogIssue.blocked);
+    }
+    final now = DateTime.now();
+    final unavailable = _unavailable[uri];
+    if (unavailable != null && now.isBefore(unavailable.until)) {
+      throw EsjCatalogFailure(unavailable.issue);
     }
     final existing = _covers.remove(uri);
     if (existing != null) {
@@ -94,224 +175,187 @@ class EsjCatalogClient {
       return existing;
     }
     try {
-      final response =
-          await _http.getUri<ResponseBody>(uri, cancelToken: cancel);
-      final type = response.headers.value(Headers.contentTypeHeader) ?? '';
-      if (response.statusCode != 200 ||
-          !type.toLowerCase().startsWith('image/')) {
-        await _discard(response);
-        throw const EsjCatalogFailure(EsjCatalogIssue.missing);
-      }
-      final data = await _read(response, cancel, maxBytes: 2 * 1024 * 1024);
+      final data = await _downloadCover(uri, cancel).timeout(
+        const Duration(seconds: 24),
+        onTimeout: () {
+          cancel.cancel();
+          throw const EsjCatalogFailure(EsjCatalogIssue.timeout);
+        },
+      );
       while (_covers.isNotEmpty &&
           (_covers.length >= 40 ||
-              _coverSize + data.length > 8 * 1024 * 1024)) {
+              _coverSize + data.length > 12 * 1024 * 1024)) {
         _coverSize -= _covers.remove(_covers.keys.first)!.length;
       }
       _coverSize -= _covers.remove(uri)?.length ?? 0;
       _covers[uri] = data;
       _coverSize += data.length;
       return data;
+    } on EsjCatalogFailure catch (error) {
+      if (error.issue == EsjCatalogIssue.missing ||
+          error.issue == EsjCatalogIssue.restricted) {
+        _unavailable.remove(uri);
+        _unavailable[uri] = (
+          until: DateTime.now().add(const Duration(minutes: 3)),
+          issue: error.issue,
+        );
+        if (_unavailable.length > 120) {
+          _unavailable.remove(_unavailable.keys.first);
+        }
+      }
+      rethrow;
     } on DioException catch (error) {
-      throw _networkIssue(error);
+      throw EsjCatalogFailure(switch (error.type) {
+        DioExceptionType.connectionTimeout ||
+        DioExceptionType.receiveTimeout ||
+        DioExceptionType.sendTimeout =>
+          EsjCatalogIssue.timeout,
+        DioExceptionType.badCertificate => EsjCatalogIssue.certificate,
+        _ when error.error is HandshakeException => EsjCatalogIssue.certificate,
+        _ => EsjCatalogIssue.network,
+      });
     }
   }
 
-  Future<(Uri, String)> _html(Uri url, CancelToken cancel) async {
-    try {
-      // Only continue redirects to a validated public metadata route.
-      for (var hop = 0; hop < 3; hop++) {
-        final response = await _http.getUri<ResponseBody>(
-          url,
-          cancelToken: cancel,
-          options:
-              Options(headers: const {HttpHeaders.acceptHeader: 'text/html'}),
-        );
-        final status = response.statusCode ?? 0;
-        if (status >= 300 && status < 400) {
-          final location = response.headers.value(HttpHeaders.locationHeader);
-          final next = location == null ? null : url.resolve(location);
-          await _discard(response);
-          if (EsjClient.trusts(next) && next!.path == EsjClient.loginPath) {
-            throw const EsjCatalogFailure(EsjCatalogIssue.signIn);
-          }
-          if (next == null ||
-              (!EsjCatalog.isListing(next) &&
-                  EsjCatalog.bookId(next) == null)) {
-            throw const EsjCatalogFailure(EsjCatalogIssue.blocked);
-          }
-          url = next;
-          continue;
+  Future<Uint8List> _downloadCover(Uri url, CancelToken cancel) async {
+    const maxBytes = 6 * 1024 * 1024;
+    for (var redirects = 0; redirects <= 3; redirects++) {
+      final response = await _http.getUri<ResponseBody>(
+        url,
+        cancelToken: cancel,
+        options: Options(headers: const {HttpHeaders.acceptHeader: 'image/*'}),
+      );
+      final status = response.statusCode ?? 0;
+      if (const {301, 302, 303, 307, 308}.contains(status)) {
+        final location = response.headers.value(HttpHeaders.locationHeader);
+        await _discard(response);
+        final next = EsjCatalog.coverAddress(url, location);
+        if (next == null || next == url || redirects == 3) {
+          throw const EsjCatalogFailure(EsjCatalogIssue.blocked);
         }
-        if (status == 404 || status == 410 || status == 401) {
-          await _discard(response);
-          throw EsjCatalogFailure(
-              status == 401 ? EsjCatalogIssue.signIn : EsjCatalogIssue.missing);
-        }
-        final type = response.headers.value(Headers.contentTypeHeader) ?? '';
-        if (!type.toLowerCase().contains('text/html')) {
-          await _discard(response);
-          throw const EsjCatalogFailure(EsjCatalogIssue.changed);
-        }
-        final bytes = await _read(response, cancel, maxBytes: 2 * 1024 * 1024);
-        final html = utf8.decode(bytes, allowMalformed: true);
-        if (status != 200) {
-          final challenge = html.contains('id="challenge-form"') ||
-              html.contains('/cdn-cgi/challenge-platform/');
-          throw EsjCatalogFailure(challenge
-              ? EsjCatalogIssue.challenge
-              : status == 403
-                  ? EsjCatalogIssue.blocked
-                  : EsjCatalogIssue.network);
-        }
-        return (url, html);
+        url = next;
+        continue;
       }
-      throw const EsjCatalogFailure(EsjCatalogIssue.changed);
-    } on DioException catch (error) {
-      throw _networkIssue(error);
-    } on HandshakeException {
-      throw const EsjCatalogFailure(EsjCatalogIssue.certificate);
-    } on SocketException {
-      throw const EsjCatalogFailure(EsjCatalogIssue.network);
+
+      final type = response.headers
+          .value(Headers.contentTypeHeader)
+          ?.split(';')
+          .first
+          .trim()
+          .toLowerCase();
+      final length = int.tryParse(
+          response.headers.value(Headers.contentLengthHeader) ?? '');
+      final stream = response.data?.stream;
+      if (status != 200 ||
+          type == null ||
+          (!type.startsWith('image/') && type != 'application/octet-stream') ||
+          type == 'image/svg+xml' ||
+          (length != null && length > maxBytes) ||
+          stream == null) {
+        await _discard(response);
+        throw EsjCatalogFailure(switch (status) {
+          401 || 403 || 429 || 451 => EsjCatalogIssue.restricted,
+          >= 500 => EsjCatalogIssue.network,
+          _ => EsjCatalogIssue.missing,
+        });
+      }
+
+      final bytes = BytesBuilder(copy: false);
+      await for (final chunk in stream) {
+        if (bytes.length + chunk.length > maxBytes) {
+          throw const EsjCatalogFailure(EsjCatalogIssue.missing);
+        }
+        bytes.add(chunk);
+      }
+      final data = bytes.takeBytes();
+      if (!_looksLikeImage(data) || !await _validDimensions(data)) {
+        throw const EsjCatalogFailure(EsjCatalogIssue.missing);
+      }
+      return data;
     }
+    throw const EsjCatalogFailure(EsjCatalogIssue.blocked);
   }
 
   Future<void> _discard(Response<ResponseBody> response) async {
     await response.data?.stream.listen((_) {}).cancel();
   }
 
-  Future<Uint8List> _read(Response<ResponseBody> response, CancelToken cancel,
-      {required int maxBytes}) {
-    Future<Uint8List> drain() async {
-      final result = BytesBuilder(copy: false);
-      final stream = response.data?.stream;
-      if (stream == null) {
-        throw const EsjCatalogFailure(EsjCatalogIssue.network);
-      }
-      await for (final chunk in stream) {
-        if (result.length + chunk.length > maxBytes) {
-          throw const EsjCatalogFailure(EsjCatalogIssue.changed);
-        }
-        result.add(chunk);
-      }
-      return result.takeBytes();
-    }
-
-    return drain().timeout(EsjClient.timeout, onTimeout: () {
-      cancel.cancel();
-      throw const EsjCatalogFailure(EsjCatalogIssue.timeout);
-    });
+  static bool _looksLikeImage(Uint8List bytes) {
+    if (bytes.length < 16) return false;
+    bool marker(int at, String signature) =>
+        String.fromCharCodes(bytes.getRange(at, at + signature.length)) ==
+        signature;
+    return marker(0, 'GIF87a') ||
+        marker(0, 'GIF89a') ||
+        marker(0, '\x89PNG\r\n\x1a\n') ||
+        (bytes[0] == 0xff && bytes[1] == 0xd8 && bytes[2] == 0xff) ||
+        (marker(0, 'RIFF') && marker(8, 'WEBP')) ||
+        (marker(4, 'ftyp') && (marker(8, 'avif') || marker(8, 'avis'))) ||
+        marker(0, 'BM') ||
+        marker(0, '\x00\x00\x01\x00');
   }
 
-  EsjCatalogFailure _networkIssue(DioException error) => EsjCatalogFailure(
-        switch (error.type) {
-          DioExceptionType.connectionTimeout ||
-          DioExceptionType.receiveTimeout ||
-          DioExceptionType.sendTimeout =>
-            EsjCatalogIssue.timeout,
-          DioExceptionType.badCertificate => EsjCatalogIssue.certificate,
-          _ when error.error is HandshakeException =>
-            EsjCatalogIssue.certificate,
-          _ => EsjCatalogIssue.network,
-        },
-      );
-
-  /// Used only when the reader explicitly checks the detail with their ESJ
-  /// session. Copy just the catalog elements, never cookie values or chapters.
-  Future<EsjBookDetail> _sessionDetail(EsjBook book, CancelToken cancel) async {
-    final result = Completer<EsjBookDetail>();
-    void fail(EsjCatalogIssue issue) {
-      if (!result.isCompleted) result.completeError(EsjCatalogFailure(issue));
-    }
-
-    final restoreLogging = EsjClient.suspendDebugLogging();
+  static Future<bool> _validDimensions(Uint8List data) async {
+    final buffer = await ui.ImmutableBuffer.fromUint8List(data);
     try {
-      final view = HeadlessInAppWebView(
-        initialUrlRequest: EsjClient.request(book.url.path),
-        initialSettings: EsjClient.settings(),
-        shouldOverrideUrlLoading: (_, action) => EsjClient.navigationPolicy(
-          action,
-          () => fail(EsjCatalogIssue.blocked),
-        ),
-        shouldInterceptRequest: EsjClient.restrictMainFrame,
-        onReceivedServerTrustAuthRequest: (_, challenge) =>
-            EsjClient.serverTrust(
-                challenge, (_) => fail(EsjCatalogIssue.certificate)),
-        onReceivedError: (_, request, error) {
-          if (request.isForMainFrame == true) {
-            fail(EsjClient.loadError(error) == EsjProblem.certificate
-                ? EsjCatalogIssue.certificate
-                : EsjCatalogIssue.network);
-          }
-        },
-        onLoadStop: (controller, url) async {
-          if (result.isCompleted || url == null) return;
-          if (!EsjClient.trusts(url)) {
-            fail(EsjCatalogIssue.blocked);
-            return;
-          }
-          if (url.path == EsjClient.loginPath) {
-            fail(EsjCatalogIssue.signIn);
-            return;
-          }
-          if (EsjCatalog.bookId(url) != book.id) {
-            fail(EsjCatalogIssue.changed);
-            return;
-          }
-          try {
-            final Object? payload =
-                await controller.evaluateJavascript(source: '''
-(() => {
-  if (location.origin !== '${EsjClient.origin}' ||
-      location.pathname !== ${jsonEncode(book.url.path)}) return null;
-  if (document.querySelector('#challenge-form, script[src^="/cdn-cgi/challenge-platform/"]')) return 'challenge';
-  if (document.querySelector('form.login-box')) return 'login';
-  const heading = document.querySelector('.book-detail h2')?.outerHTML;
-  if (!heading) return null;
-  const take = s => document.querySelector(s)?.outerHTML || '';
-  const tags = Array.from(document.querySelectorAll('.offcanvas-wrapper section.widget-tags')).map(e => e.outerHTML).join('');
-  return '<div class="book-detail">' + heading + '</div>' + take('ul.book-detail') +
-    '<div id="details">' + take('#details .description') + '</div>' + take('#chapterList') +
-    '<div class="product-gallery">' + take('.product-gallery img') + '</div>' +
-    '<div class="offcanvas-wrapper">' + tags + '</div>';
-})()
-''');
-            if (result.isCompleted) return;
-            if (payload == 'challenge') {
-              fail(EsjCatalogIssue.challenge);
-            } else if (payload == 'login') {
-              fail(EsjCatalogIssue.signIn);
-            } else if (payload is String && payload.length <= 2 * 1024 * 1024) {
-              result.complete(EsjCatalog.parseDetail(url, book, payload));
-            } else {
-              fail(EsjCatalogIssue.changed);
-            }
-          } on EsjCatalogFailure catch (error) {
-            fail(error.issue);
-          } catch (_) {
-            fail(EsjCatalogIssue.changed);
-          }
-        },
-      );
-
-      final timer =
-          Timer(EsjClient.timeout, () => fail(EsjCatalogIssue.timeout));
-      unawaited(cancel.whenCancel.then((_) => fail(EsjCatalogIssue.network)));
-      final started = view.run().then((_) => true, onError: (Object _) {
-        fail(EsjCatalogIssue.network);
-        return false;
-      });
+      final image = await ui.ImageDescriptor.encoded(buffer);
       try {
-        return await result.future;
+        return image.width * image.height <= 40 * 1000 * 1000 &&
+            image.width <= image.height * 6 &&
+            image.height <= image.width * 6;
       } finally {
-        timer.cancel();
-        final dispose = started.then((running) async {
-          if (running) await view.dispose();
-        }).catchError((Object _) {});
-        await dispose.timeout(const Duration(seconds: 2), onTimeout: () {});
+        image.dispose();
       }
+    } catch (_) {
+      return false;
     } finally {
-      restoreLogging();
+      buffer.dispose();
     }
+  }
+
+  static Future<ConnectionTask<Socket>> _connectCover(
+    Uri uri,
+    String? proxyHost,
+    int? proxyPort,
+  ) async {
+    if (proxyHost != null || !EsjCatalog.isCover(uri)) {
+      throw const SocketException('Disallowed cover target');
+    }
+    final addresses =
+        (await InternetAddress.lookup(uri.host)).where(_isPublicAddress);
+    // Dart retains the lookup hostname for TLS when dialing this address.
+    final address = addresses
+            .where((ip) => ip.type == InternetAddressType.IPv4)
+            .firstOrNull ??
+        addresses.firstOrNull;
+    if (address == null || address.host != uri.host) {
+      throw const SocketException('Disallowed cover target');
+    }
+    return SecureSocket.startConnect(address, uri.port);
+  }
+
+  static bool _isPublicAddress(InternetAddress address) {
+    final b = address.rawAddress;
+    if (address.type == InternetAddressType.IPv6) {
+      // Global unicast, excluding protocol assignments, documentation and 6to4.
+      return (b[0] & 0xe0) == 0x20 &&
+          !(b[0] == 0x20 &&
+              b[1] == 0x01 &&
+              (b[2] < 2 || (b[2] == 0x0d && b[3] == 0xb8))) &&
+          !(b[0] == 0x20 && b[1] == 0x02) &&
+          !(b[0] == 0x3f && b[1] == 0xff && b[2] < 0x10);
+    }
+    return b[0] != 0 &&
+        b[0] != 10 &&
+        b[0] != 127 &&
+        b[0] < 224 &&
+        !(b[0] == 100 && b[1] >= 64 && b[1] <= 127) &&
+        !(b[0] == 169 && b[1] == 254) &&
+        !(b[0] == 172 && b[1] >= 16 && b[1] <= 31) &&
+        !(b[0] == 192 &&
+            (b[1] == 0 || b[1] == 168 || (b[1] == 88 && b[2] == 99))) &&
+        !(b[0] == 198 &&
+            (b[1] == 18 || b[1] == 19 || (b[1] == 51 && b[2] == 100))) &&
+        !(b[0] == 203 && b[1] == 0 && b[2] == 113);
   }
 }

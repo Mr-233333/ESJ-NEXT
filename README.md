@@ -1,6 +1,6 @@
 # ESJ NEXT
 
-面向 Android 与 iOS/iPadOS 的本地电子书阅读应用。Alpha.6 是 Android ARM64 内测候选。原创界面基于 Flutter 和 liquid_glass_widgets，阅读核心沿用 Anx Reader 与 Foliate-js。
+面向 Android 与 iOS/iPadOS 的本地电子书阅读应用。Alpha.6.1 是 Android ARM64 内测候选。原创界面基于 Flutter 和 liquid_glass_widgets，阅读核心沿用 Anx Reader 与 Foliate-js。
 
 - 首页提供继续阅读、最近阅读、统计、笔记及 AI 入口。
 - 书库支持本地导入、排序、阅读状态与标签筛选、同步以及阅读；独立搜索按本地书名和作者筛选。
@@ -13,6 +13,7 @@
 ## 构建与验收
 
 - [上游版本与许可证](docs/UPSTREAM.md)
+- [Alpha.6.1 书城修复与验收](docs/ALPHA-6.1.md)
 - [Alpha.6 在线书城与验收](docs/ALPHA-6.md)
 - [Alpha.5 账户接入与验收](docs/ALPHA-5.md)
 - [Alpha.4 工程清理与验收](docs/ALPHA-4.md)

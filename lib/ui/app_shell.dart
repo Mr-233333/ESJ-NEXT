@@ -1,4 +1,5 @@
 import 'package:anx_reader/l10n/generated/L10n.dart';
+import 'package:anx_reader/ui/pages/esj/catalog_widgets.dart';
 import 'package:anx_reader/ui/pages/esj/store.dart';
 import 'package:anx_reader/ui/pages/esj_account.dart';
 import 'package:anx_reader/ui/pages/library.dart';
@@ -21,6 +22,7 @@ class _EsjShellState extends State<EsjShell> {
   final _search = TextEditingController();
   final _submitted = ValueNotifier<String>('');
   final _focus = FocusNode();
+  final _storeResults = GlobalKey<EsjListContentState>();
   int _tab = 0;
   bool _searching = false;
   bool _onlineSearch = false;
@@ -38,7 +40,12 @@ class _EsjShellState extends State<EsjShell> {
 
   void _submitSearch(String value) {
     _focus.unfocus();
-    if (_onlineSearch) _submitted.value = value.trim();
+    if (_onlineSearch) {
+      _submitted.value = value.trim();
+      if (_search.text.trim() != _submitted.value) {
+        _search.text = _submitted.value;
+      }
+    }
   }
 
   void _select(int index) {
@@ -127,19 +134,15 @@ class _EsjShellState extends State<EsjShell> {
 
     final topBar = GlassAppBar.pinned(
       title: Text(title),
-      surfaceStyle: GlassAppBarSurfaceStyle.transparent,
+      surfaceStyle: store
+          ? GlassAppBarSurfaceStyle.fullBlur
+          : GlassAppBarSurfaceStyle.transparent,
       largeTitleController: titleController,
       backButton: false,
       toolbarHeight: grouped || store ? 44 : 30,
       buttonSize: grouped || store ? 44 : null,
       actions: [
-        if (store)
-          GlassBarItem.icon(
-            id: 'esj-sections',
-            label: strings.esjCatalogSections,
-            icon: const Icon(CupertinoIcons.square_grid_2x2),
-            onTap: () => openEsjSections(context),
-          ),
+        if (store) esjSectionsMenu(context),
         if (grouped)
           GlassBarItem.custom(
             id: 'esj-account',
@@ -176,17 +179,22 @@ class _EsjShellState extends State<EsjShell> {
             controller: titleController,
             topBarHeight: topBar.preferredSize.height,
             bottomBarHeight: bottomBar.preferredSize.height,
+            onRefresh: store
+                ? () async => _storeResults.currentState?.refresh()
+                : null,
             sliver: switch (page) {
               0 => StartContent(openLibrary: () => _select(1)),
               1 => const LibraryContent(),
-              2 => const StoreContent(),
+              2 => StoreContent(resultsKey: _storeResults),
               3 => const SettingsContent(),
               _ => SearchContent(
                   query: _search,
                   submitted: _submitted,
                   online: _onlineSearch,
-                  onSourceChanged: (online) =>
-                      setState(() => _onlineSearch = online),
+                  onSourceChanged: (online) {
+                    _submitted.value = '';
+                    setState(() => _onlineSearch = online);
+                  },
                   onSubmit: _submitSearch,
                 ),
             },

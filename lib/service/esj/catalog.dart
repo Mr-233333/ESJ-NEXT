@@ -8,6 +8,7 @@ enum EsjCatalogIssue {
   certificate,
   blocked,
   challenge,
+  restricted,
   signIn,
   missing,
   changed
@@ -88,7 +89,7 @@ abstract final class EsjCatalog {
       r'^(?:[【\[（(]\s*)?(?:番外|附[录錄]|外傳|外传|補充|补充|人物[设設]定|插[画畫图圖]|公告|後記|后记)');
 
   // HTTPS hosts observed on the public catalog and detail pages. Covers are
-  // anonymous, separately requested and never followed across redirects.
+  // anonymous. Redirects are validated against the same exact hosts.
   static const _coverHosts = {
     EsjClient.host,
     'i.meee.com.tw',
@@ -105,6 +106,16 @@ abstract final class EsjCatalog {
     'imgur.la',
     'i.imgur.com',
     'cdn.jsdelivr.net',
+    'rotten-crimson-yidg2h0o.edgeone.dev',
+    'i.loli.net',
+    'r2.uploads.tw',
+    'telegra.ph',
+    's3.bmp.ovh',
+    'e791b084.cloudflare-imgbed-9rm.pages.dev',
+    'iili.io',
+    'img1.mitemin.net',
+    'gd-hbimg.huaban.com',
+    'hi.imhi.me',
   };
 
   static String? bookId(Uri? uri) =>
@@ -140,22 +151,71 @@ abstract final class EsjCatalog {
         (parts.length == 3 && _pageFile.hasMatch(parts.last));
   }
 
+  static String? keyword(Uri uri) =>
+      isListing(uri) && _tagPrefix.hasMatch(uri.pathSegments.first)
+          ? uri.pathSegments[1]
+          : null;
+
+  static int _pageNumber(Uri uri) {
+    final last = uri.pathSegments.last;
+    return _pageFile.hasMatch(last)
+        ? int.tryParse(last.split('.').first) ?? -1
+        : 1;
+  }
+
+  static bool matchesPage(Uri expected, Uri actual) {
+    final id = bookId(expected);
+    return id != null
+        ? bookId(actual) == id && !actual.hasQuery
+        : _sameListing(expected, actual) &&
+            _pageNumber(expected) == _pageNumber(actual);
+  }
+
+  static bool _sameListing(Uri source, Uri? target) {
+    if (!isListing(source) || !isListing(target)) return false;
+    final sourcePrefix = source.pathSegments.first;
+    final targetPrefix = target!.pathSegments.first;
+    final term = keyword(source);
+    return term != null
+        ? keyword(target) == term &&
+            (sourcePrefix == 'tags' || targetPrefix == sourcePrefix)
+        : targetPrefix == sourcePrefix;
+  }
+
+  static bool _followingPage(Uri source, Uri? target) =>
+      _sameListing(source, target) &&
+      _pageNumber(target!) == _pageNumber(source) + 1;
+
   static bool isCover(Uri? uri) =>
       uri != null &&
       uri.scheme == 'https' &&
       uri.port == 443 &&
       uri.userInfo.isEmpty &&
       _coverHosts.contains(uri.host) &&
-      uri.path.isNotEmpty;
+      uri.path.isNotEmpty &&
+      (uri.host != EsjClient.host || uri.path.startsWith('/assets/'));
 
   static Uri? coverAddress(Uri source, String? raw) {
     final uri = _resolve(source, raw);
-    if (uri == null ||
-        !isCover(uri) ||
-        uri.path.startsWith('/assets/img/nophoto')) {
-      return null;
+    if (uri == null || !isCover(uri)) return null;
+    if (uri.host == EsjClient.host) {
+      final path = uri.path.toLowerCase();
+      if (path == '/assets/img/empty.jpg' ||
+          path.startsWith('/assets/img/nophoto')) {
+        return null;
+      }
     }
-    return Uri(scheme: 'https', host: uri.host, pathSegments: uri.pathSegments);
+    return uri.removeFragment();
+  }
+
+  static Uri? _coverFrom(Uri url, Iterable<Element> nodes) {
+    for (final node in nodes) {
+      for (final key in ['data-src', 'src']) {
+        final cover = coverAddress(url, node.attributes[key]);
+        if (cover != null) return cover;
+      }
+    }
+    return null;
   }
 
   static Uri? _resolve(Uri source, String? raw) {
@@ -213,14 +273,23 @@ abstract final class EsjCatalog {
   static EsjListing parseListing(Uri url, String body) {
     final document = html.parse(body);
     _checkPage(document, url);
+    if (!isListing(url)) {
+      throw const EsjCatalogFailure(EsjCatalogIssue.changed);
+    }
+    final term = keyword(url);
+    final heading = _text(document.querySelector('h1')?.text) ?? '';
+    if (term != null &&
+        heading != _text('搜尋結果：$term') &&
+        heading != _text('搜尋結果: $term')) {
+      throw const EsjCatalogFailure(EsjCatalogIssue.changed);
+    }
     final cards = document.querySelectorAll('.card .card-title a');
     if (cards.isEmpty) {
-      final heading = _text(document.querySelector('h1')?.text) ?? '';
       final empty = document.querySelectorAll('script:not([src])').any(
           (script) =>
               RegExp(r"""#page-selection['"]\)\.bootpag\(\{\s*total:\s*0\s*,""")
                   .hasMatch(script.text));
-      if (heading.startsWith('搜尋結果') && empty) {
+      if (term != null && empty) {
         return const EsjListing([]);
       }
       throw const EsjCatalogFailure(EsjCatalogIssue.changed);
@@ -234,13 +303,14 @@ abstract final class EsjCatalog {
       final id = bookId(_resolve(url, anchor.attributes['href']));
       final title = _text(anchor.text);
       if (id == null || title == null || !seen.add(id)) continue;
-      final cover = card.querySelector('.main-img [data-src], .main-img img');
       result.add(EsjBook(
         id,
         title,
         author: _text(card.querySelector('.card-author')?.text),
-        cover: coverAddress(
-            url, cover?.attributes['data-src'] ?? cover?.attributes['src']),
+        cover: _coverFrom(
+          url,
+          card.querySelectorAll('.main-img [data-src], .main-img img'),
+        ),
       ));
     }
     if (result.isEmpty) throw const EsjCatalogFailure(EsjCatalogIssue.changed);
@@ -264,7 +334,7 @@ abstract final class EsjCatalog {
               '#page-selection .next:not(.disabled) a, a[rel=next]',
             )
             ?.attributes['href']);
-    if (isListing(link) && link != url) return link;
+    if (_followingPage(url, link)) return link;
     if (doc.querySelector('#page-selection') == null) return null;
 
     // ESJ emits the public paginator configuration before it renders the
@@ -286,7 +356,7 @@ abstract final class EsjCatalog {
       }
       final next =
           _resolve(url, template.replaceAll('{{number}}', '${page + 1}'));
-      if (isListing(next) && next != url) return next;
+      if (_followingPage(url, next)) return next;
     }
     return null;
   }
@@ -317,7 +387,11 @@ abstract final class EsjCatalog {
     final synopsis = paragraphs == null || paragraphs.isEmpty
         ? _text(desc?.text)
         : paragraphs.map((p) => _text(p.text)).whereType<String>().join('\n\n');
-    final cover = document.querySelector('.product-gallery img');
+    final cover = _coverFrom(
+      url,
+      document.querySelectorAll(
+          '.product-gallery [data-src], .product-gallery img'),
+    );
     final tags = _tagLinks(
         url,
         document.querySelectorAll(
@@ -329,7 +403,7 @@ abstract final class EsjCatalog {
         book.id,
         title,
         author: fields['作者'] ?? book.author,
-        cover: coverAddress(url, cover?.attributes['src']) ?? book.cover,
+        cover: cover ?? book.cover,
       ),
       synopsis: synopsis,
       category: fields['類型'] ?? fields['类型'],

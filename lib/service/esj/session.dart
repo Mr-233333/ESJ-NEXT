@@ -30,6 +30,16 @@ class EsjSessionState {
       status == EsjSessionStatus.signingOut;
 }
 
+final esjCatalogRevisionProvider = StateProvider<int>((ref) => 0);
+
+final esjCatalogPausedProvider = Provider<bool>((ref) {
+  final status = ref.watch(esjSessionProvider.select((state) => state.status));
+  return status == EsjSessionStatus.signingIn ||
+      status == EsjSessionStatus.signingOut ||
+      status == EsjSessionStatus.signOutIncomplete ||
+      status == EsjSessionStatus.expired;
+});
+
 final esjSessionProvider =
     NotifierProvider<EsjSession, EsjSessionState>(EsjSession.new);
 
@@ -96,6 +106,7 @@ class EsjSession extends Notifier<EsjSessionState> {
     }
     _beforeLogin = state;
     state = const EsjSessionState(EsjSessionStatus.signingIn);
+    _invalidateCatalog();
     return true;
   }
 
@@ -106,13 +117,15 @@ class EsjSession extends Notifier<EsjSessionState> {
     if (result == null) {
       state = previous;
     } else {
-      _usePageResult(result, previous);
+      _usePageResult(result, previous, invalidate: false);
     }
+    _invalidateCatalog();
   }
 
   Future<void> signOut() async {
     if (state.busy) return;
     _update(const EsjSessionState(EsjSessionStatus.signingOut));
+    _invalidateCatalog();
     final result = await _client.signOut();
     if (_disposed) return;
     final status = !result.local
@@ -121,9 +134,31 @@ class EsjSession extends Notifier<EsjSessionState> {
             ? EsjSessionStatus.signedOut
             : EsjSessionStatus.localSignOut;
     _update(EsjSessionState(status));
+    _invalidateCatalog();
   }
 
-  void _usePageResult(EsjPageResult result, EsjSessionState previous) {
+  void _invalidateCatalog() =>
+      ref.read(esjCatalogRevisionProvider.notifier).state++;
+
+  void catalogExpired() {
+    if (ref.read(esjCatalogPausedProvider)) return;
+    _update(const EsjSessionState(EsjSessionStatus.expired));
+    _invalidateCatalog();
+  }
+
+  void retryCatalog() {
+    if (state.status == EsjSessionStatus.expired) {
+      _update(const EsjSessionState(EsjSessionStatus.signedOut));
+    }
+  }
+
+  void _usePageResult(EsjPageResult result, EsjSessionState previous,
+      {bool invalidate = true}) {
+    if (invalidate &&
+        ((result.signedOut && previous.profile != null) ||
+            (result.profile != null && previous.profile == null))) {
+      _invalidateCatalog();
+    }
     if (result.profile case final profile?) {
       _update(EsjSessionState(EsjSessionStatus.signedIn, profile: profile));
     } else if (result.signedOut) {

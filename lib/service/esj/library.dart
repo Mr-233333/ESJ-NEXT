@@ -70,8 +70,10 @@ class EsjLibrary {
           'book_id': book.id,
           'title': book.title,
           'author': book.author,
-          'cover': EsjCatalog.coverAddress(book.url, book.cover?.toString())
-              ?.toString(),
+          'cover': book.cover?.hasQuery == false
+              ? EsjCatalog.coverAddress(book.url, book.cover?.toString())
+                  ?.toString()
+              : null,
           'added_at': DateTime.now().millisecondsSinceEpoch,
         },
         conflictAlgorithm: ConflictAlgorithm.ignore);

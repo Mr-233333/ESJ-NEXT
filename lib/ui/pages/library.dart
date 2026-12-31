@@ -10,9 +10,11 @@ import 'package:anx_reader/providers/book_list.dart';
 import 'package:anx_reader/providers/tags.dart';
 import 'package:anx_reader/service/book.dart';
 import 'package:anx_reader/service/esj/catalog.dart';
+import 'package:anx_reader/service/esj/catalog_client.dart';
 import 'package:anx_reader/service/esj/library.dart';
 import 'package:anx_reader/ui/pages/esj/book.dart';
 import 'package:anx_reader/ui/pages/esj/catalog_widgets.dart';
+import 'package:anx_reader/ui/pages/esj/store.dart';
 import 'package:anx_reader/ui/book_row.dart';
 import 'package:anx_reader/ui/pages/start.dart';
 import 'package:anx_reader/ui/theme.dart';
@@ -25,6 +27,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart' show showModalBottomSheet;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:path/path.dart' as path;
 
 class LibraryContent extends ConsumerStatefulWidget {
@@ -373,18 +376,20 @@ class SearchContent extends StatelessWidget {
       SliverToBoxAdapter(
           child: Padding(
         padding: const EdgeInsets.only(bottom: 15),
-        child: Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: CupertinoSlidingSegmentedControl<bool>(
-            groupValue: online,
-            onValueChanged: (value) {
-              if (value != null) onSourceChanged(value);
-            },
-            children: {
-              false: Text(l.esjLocalBooks),
-              true: const Text('ESJ Zone')
-            },
+        child: GlassSegmentedControl(
+          segments: [
+            GlassSegment(label: l.esjLocalBooks),
+            const GlassSegment(label: 'ESJ Zone'),
+          ],
+          selectedIndex: online ? 1 : 0,
+          onSegmentSelected: (index) => onSourceChanged(index == 1),
+          quality: GlassQuality.minimal,
+          backgroundColor: EsjTheme.surface(context),
+          selectedTextStyle: TextStyle(
+            color: EsjTheme.label(context),
+            fontWeight: FontWeight.w600,
           ),
+          unselectedTextStyle: TextStyle(color: EsjTheme.secondary(context)),
         ),
       )),
       if (!online)
@@ -399,20 +404,29 @@ class SearchContent extends StatelessWidget {
                 valueListenable: query,
                 builder: (context, value, _) {
                   final typed = value.text.trim();
-                  if (typed.isEmpty || typed == term) {
-                    return term.isEmpty
-                        ? Padding(
-                            padding: const EdgeInsets.only(bottom: 13),
-                            child: Text(l.esjCatalogSearch),
-                          )
-                        : const SizedBox.shrink();
-                  }
-                  return Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: CupertinoButton(
-                      onPressed: () => onSubmit(typed),
-                      child: Text(l.contextMenuSearch),
-                    ),
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (term.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 7),
+                          child: SectionTitle(l.esjCatalogResultsFor(term)),
+                        ),
+                      if (typed.isEmpty || term.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Text(l.esjCatalogSearchHint,
+                              style: TextStyle(
+                                  color: EsjTheme.secondary(context))),
+                        ),
+                      if (typed.isNotEmpty && typed != term)
+                        EsjCatalogAction(
+                          label: l.contextMenuSearch,
+                          onTap: () => onSubmit(typed),
+                        ),
+                      if (typed.isEmpty && term.isEmpty)
+                        _PopularEsjTags(onSelect: onSubmit),
+                    ],
                   );
                 },
               )),
@@ -426,6 +440,34 @@ class SearchContent extends StatelessWidget {
           },
         ),
     ]);
+  }
+}
+
+class _PopularEsjTags extends ConsumerWidget {
+  const _PopularEsjTags({required this.onSelect});
+  final ValueChanged<String> onSelect;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = L10n.of(context);
+    final tags =
+        ref.watch(esjListingProvider(EsjCatalog.originals)).asData?.value.tags;
+    if (tags == null || tags.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SectionTitle(l.esjCatalogPopularTags),
+          const SizedBox(height: 6),
+          Wrap(spacing: 8, runSpacing: 6, children: [
+            for (final tag in tags)
+              EsjTagChip(tag,
+                  onTap: () => onSelect(EsjCatalog.keyword(tag.url)!)),
+          ]),
+        ],
+      ),
+    );
   }
 }
 

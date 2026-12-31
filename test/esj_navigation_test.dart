@@ -144,6 +144,40 @@ void main() {
       <script>\$('#page-selection').bootpag({total: 0, page: 1});</script>
     """).books, isEmpty);
 
+    final searchResults = EsjCatalog.parseListing(search, """
+      <h1>搜尋結果：樣本</h1>
+      <div class="card">
+        <h5 class="card-title"><a href="/detail/100.html">Sample Book</a></h5>
+        <div class="main-img">
+          <img src="/assets/img/empty.jpg" data-src="//p.sda1.dev/sample%20cover.png?size=240&amp;v=2#ignore">
+        </div>
+      </div>
+      <div id="page-selection">
+        <div class="next"><a href="/tags-21/其他/2.html">Next</a></div>
+      </div>
+      <script>\$('#page-selection').bootpag({
+          total: 2, page: 1, href: "/tags-21/樣本/{{number}}.html"
+      });</script>
+    """);
+    expect(searchResults.next?.pathSegments, ['tags-21', '樣本', '2.html']);
+    expect(EsjCatalog.matchesPage(search, searchResults.next!), isFalse);
+    expect(searchResults.books.single.cover.toString(),
+        'https://p.sda1.dev/sample%20cover.png?size=240&v=2');
+    expect(
+      () => EsjCatalog.parseListing(search, '<h1>搜尋結果：其他</h1>'),
+      throwsA(isA<EsjCatalogFailure>().having(
+        (error) => error.issue,
+        'issue',
+        EsjCatalogIssue.changed,
+      )),
+    );
+    expect(
+        EsjCatalog.coverAddress(search, 'https://u@p.sda1.dev/a.png'), isNull);
+    expect(EsjCatalog.coverAddress(search, '/assets/img/empty.jpg'), isNull);
+    expect(
+        EsjCatalog.coverAddress(search, '/assets/img/nophoto.png?v=1'), isNull);
+    expect(EsjCatalog.coverAddress(search, 'https://127.0.0.1/a.png'), isNull);
+
     final book = listing.books.single;
     final detail = EsjCatalog.parseDetail(book.url, book, """
       <div class="book-detail"><h2>Sample Book</h2></div>

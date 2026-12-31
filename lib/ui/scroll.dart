@@ -10,12 +10,14 @@ class EsjScroll extends StatelessWidget {
     required this.sliver,
     this.topBarHeight = 0,
     this.bottomBarHeight = 0,
+    this.onRefresh,
   });
 
   final String title;
   final GlassLargeTitleController controller;
   final Widget sliver;
   final double topBarHeight, bottomBarHeight;
+  final Future<void> Function()? onRefresh;
 
   @override
   Widget build(BuildContext context) {
@@ -28,7 +30,13 @@ class EsjScroll extends StatelessWidget {
           child: CustomScrollView(
             controller: controller.scrollController,
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            physics: onRefresh == null
+                ? null
+                : const BouncingScrollPhysics(
+                    parent: AlwaysScrollableScrollPhysics()),
             slivers: [
+              if (onRefresh case final refresh?)
+                CupertinoSliverRefreshControl(onRefresh: refresh),
               GlassLargeTitle(
                 text: title,
                 controller: controller,
