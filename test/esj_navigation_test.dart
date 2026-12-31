@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:anx_reader/config/shared_preference_provider.dart';
 import 'package:anx_reader/l10n/generated/L10n.dart';
 import 'package:anx_reader/main.dart' show navigatorKey;
@@ -5,6 +7,7 @@ import 'package:anx_reader/models/book.dart';
 import 'package:anx_reader/models/tag.dart';
 import 'package:anx_reader/providers/book_list.dart';
 import 'package:anx_reader/providers/tags.dart';
+import 'package:anx_reader/service/esj/client.dart';
 import 'package:anx_reader/ui/app_shell.dart';
 import 'package:anx_reader/ui/book_row.dart';
 import 'package:anx_reader/ui/pages/library.dart';
@@ -64,6 +67,53 @@ Widget host({Brightness brightness = Brightness.light}) {
 }
 
 void main() {
+  test('only the trusted account document establishes a session', () {
+    final profile = Uri.parse('${EsjClient.origin}${EsjClient.profilePath}');
+    final login = Uri.parse('${EsjClient.origin}${EsjClient.loginPath}');
+
+    String snapshot(String path, String kind, {String? nickname}) =>
+        jsonEncode({'path': path, 'kind': kind, 'nickname': nickname});
+
+    final member =
+        snapshot(profile.path, 'profile', nickname: '  Test reader  ');
+    final active = EsjClient.decodeSnapshot(profile, member);
+    expect(active.profile?.nickname, 'Test reader');
+    expect(active.profile?.avatar, isNull);
+    expect(active.signedOut, isFalse);
+
+    final redirect = EsjClient.decodeSnapshot(
+      profile,
+      snapshot(profile.path, 'guestRedirect'),
+    );
+    expect(redirect.redirecting, isTrue);
+    expect(redirect.signedOut, isFalse);
+    expect(
+      EsjClient.decodeSnapshot(login, snapshot(login.path, 'login')).signedOut,
+      isTrue,
+    );
+    expect(EsjClient.decodeSnapshot(login, member).profile, isNull);
+    expect(
+      EsjClient.decodeSnapshot(
+        profile,
+        snapshot(profile.path, 'challenge'),
+      ).problem,
+      EsjProblem.challenge,
+    );
+    expect(
+      EsjClient.decodeSnapshot(profile, snapshot(profile.path, 'profile'))
+          .problem,
+      EsjProblem.unknownPage,
+    );
+    for (final url in [
+      profile.replace(host: 'esjzone.one'),
+      profile.replace(scheme: 'http'),
+      profile.replace(userInfo: 'not-the-origin'),
+      profile.replace(port: 8443),
+    ]) {
+      expect(EsjClient.decodeSnapshot(url, member).problem, EsjProblem.blocked);
+    }
+  });
+
   testWidgets('One glass bar across tabs, independent local search and Back',
       (t) async {
     SharedPreferences.setMockInitialValues({

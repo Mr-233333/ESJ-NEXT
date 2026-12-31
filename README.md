@@ -1,10 +1,10 @@
 # ESJ NEXT
 
-面向 Android 与 iOS/iPadOS 的本地电子书阅读应用。Alpha.4 是 Android ARM64 内测候选。原创界面基于 Flutter 和 liquid_glass_widgets，阅读核心沿用 Anx Reader 与 Foliate-js。
+面向 Android 与 iOS/iPadOS 的本地电子书阅读应用。Alpha.5 是 Android ARM64 内测候选。原创界面基于 Flutter 和 liquid_glass_widgets，阅读核心沿用 Anx Reader 与 Foliate-js。
 
 - 首页提供继续阅读、最近阅读、统计、笔记及 AI 入口。
 - 书库支持本地导入、排序、阅读状态与标签筛选、同步以及阅读；独立搜索按本地书名和作者筛选。
-- 书城显示 ESJ 尚未接入。设置和关于使用分组列表，沿用现有功能设置。
+- 设置中可登录 ESJ Zone 并查看账户资料。书城继续提供本地阶段提示。
 
 ## 后续方向
 
@@ -13,6 +13,7 @@
 ## 构建与验收
 
 - [上游版本与许可证](docs/UPSTREAM.md)
+- [Alpha.5 账户接入与验收](docs/ALPHA-5.md)
 - [Alpha.4 工程清理与验收](docs/ALPHA-4.md)
 - [Alpha.3 变更与真机清单](docs/ALPHA-3.md) · [Alpha.2 验收](docs/ALPHA-2.md)
 - [工作约定](AGENTS.md) · [初始路线图](docs/BOOTSTRAP.md)

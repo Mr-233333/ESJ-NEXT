@@ -56,10 +56,16 @@ class EsjScroll extends StatelessWidget {
 
 /// Shared appearance and about layout with space for the pinned back button.
 class EsjDetailPage extends StatefulWidget {
-  const EsjDetailPage({super.key, required this.title, required this.children});
+  const EsjDetailPage({
+    super.key,
+    required this.title,
+    required this.children,
+    this.actions = const [],
+  });
 
   final String title;
   final List<Widget> children;
+  final List<GlassBarItem> actions;
 
   @override
   State<EsjDetailPage> createState() => _EsjDetailPageState();
@@ -78,6 +84,7 @@ class _EsjDetailPageState extends State<EsjDetailPage> {
   Widget build(BuildContext context) {
     final bar = GlassAppBar.pinned(
       title: Text(widget.title),
+      actions: widget.actions,
       surfaceStyle: GlassAppBarSurfaceStyle.transparent,
       largeTitleController: _title,
     );

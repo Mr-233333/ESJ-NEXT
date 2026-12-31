@@ -1,4 +1,5 @@
 import 'package:anx_reader/l10n/generated/L10n.dart';
+import 'package:anx_reader/ui/pages/esj_account.dart';
 import 'package:anx_reader/ui/pages/library.dart';
 import 'package:anx_reader/ui/pages/settings.dart';
 import 'package:anx_reader/ui/pages/start.dart';
@@ -116,7 +117,17 @@ class _EsjShellState extends State<EsjShell> {
       surfaceStyle: GlassAppBarSurfaceStyle.transparent,
       largeTitleController: titleController,
       backButton: false,
-      toolbarHeight: 30, // The root bar only presents the collapsed title.
+      toolbarHeight: grouped ? 44 : 30,
+      buttonSize: grouped ? 44 : null,
+      actions: [
+        if (grouped)
+          GlassBarItem.custom(
+            id: 'esj-account',
+            label: strings.esjAccountTitle,
+            child: const EsjAccountAvatar(size: 34),
+            onTap: () => openEsjAccount(context),
+          ),
+      ],
     );
 
     return EsjTheme(

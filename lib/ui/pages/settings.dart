@@ -11,6 +11,7 @@ import 'package:anx_reader/page/settings_page/sync.dart';
 import 'package:anx_reader/page/settings_page/translate.dart';
 import 'package:anx_reader/ui/pages/about.dart';
 import 'package:anx_reader/ui/pages/appearance.dart';
+import 'package:anx_reader/ui/pages/esj_account.dart';
 import 'package:anx_reader/ui/theme.dart';
 import 'package:flutter/cupertino.dart';
 
@@ -39,6 +40,7 @@ class SettingsContent extends StatelessWidget {
     return ListenableBuilder(
       listenable: Prefs(),
       builder: (context, _) => SliverList.list(children: [
+        const EsjAccountSetting(),
         SettingsGroup(l.esjReadingExperience, [
           esjSettingsTile(
             context,
