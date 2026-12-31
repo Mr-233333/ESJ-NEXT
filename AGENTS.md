@@ -2,7 +2,7 @@
 
 ## 项目状态与范围
 
-本仓库是独立的新项目，当前仅有初始化文档；先读 `README.md` 和 `docs/BOOTSTRAP.md`，再检查真实仓库状态。不要将规划当作已实现功能。ESJ Helper 仓库不是本任务的修改目标。
+本仓库是独立的新项目，已导入 Anx Reader 基座；先读 `README.md` 和 `docs/BOOTSTRAP.md`，再检查真实仓库状态。不要将规划当作已实现功能。ESJ Helper 仓库不是本任务的修改目标。
 
 首选 Anx Reader 已有 Flutter 工程与 Foliate-js 阅读内核。Android 优先跑通，保持 iOS/iPadOS 兼容。手机、平板布局从早期考虑。保留有价值的上游能力（AI、WebDAV、阅读统计、笔记、高亮、TTS 等），除非有具体兼容、性能或安全证据需要调整。
 

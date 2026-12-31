@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:anx_reader/config/shared_preference_provider.dart';
+import 'package:anx_reader/dao/book.dart';
 import 'package:anx_reader/dao/database.dart';
 import 'package:anx_reader/utils/get_path/get_base_path.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -176,10 +177,24 @@ void main() {
         isEmpty,
       );
       expect(await db.query('tb_notes', columns: ['reader_note']), isEmpty);
+      for (var i = 1; i <= 7; i++) {
+        await db.insert('tb_books', {
+          'title': 'Fixture $i',
+          'create_time': '2026-01-01T00:00:00',
+          'update_time': '2026-01-0${8 - i}T00:00:00',
+          'is_deleted': i == 1 ? 1 : 0,
+          'last_read_position': i == 2 || i == 3 ? '' : 'position-$i',
+          'reading_percentage': i == 3 ? .25 : 0.0,
+        });
+      }
       await DBHelper.close();
       expect(db.isOpen, isFalse);
       final reopened = await DBHelper().database;
       expect(await reopened.getVersion(), currentDbVersion);
+      final recent = await bookDao.selectRecentBooks();
+      expect(recent.map((book) => book.id), [3, 4, 5, 6]);
+      expect(recent.first.readingPercentage, .25);
+      expect(recent[1].lastReadPosition, 'position-4');
       expect(await file.readAsString(), 'fixture');
     },
   );

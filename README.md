@@ -1,23 +1,22 @@
 # ESJ NEXT
 
-ESJ NEXT 是面向 ESJ Zone 与本地电子书的独立跨平台阅读应用计划，目标支持 Android、iOS 和 iPadOS。
+面向本地电子书与 ESJ Zone 的跨平台阅读应用。Alpha.1 是 Android 内部测试版，基于 Anx Reader 与其内置的 Foliate-js。书城与书城搜索使用六本原创演示书，未接入 ESJ 服务。
 
-> 当前阶段：项目初始化与技术验证。尚未提供可安装版本，不代表已有功能完成。
+- 首页可继续阅读，已保存进度的书按上游最后阅读排序显示。统计、笔记、AI 快捷入口默认可见，右上角进入设置。
+- 书库使用原有本地导入、阅读器、排序、分组、筛选、标签、笔记与高亮。顶部搜索查找本地书籍或笔记。循环箭头打开同步状态。
+- 书城点封面看简介。底部搜索按演示书名或作者过滤。未设置真实账号、下载或支付入口。
+- AI 与 WebDAV 沿用原实现，按需配置。内部测试请使用自制书和非敏感数据，避免与其他应用共用同步目录。
 
-## 产品方向
+## 后续方向
 
-- 统一书城、书库、在线阅读和本地 EPUB/TXT 阅读。
-- 支持有界章节缓存、离线下载及 EPUB/TXT 导出。
-- 优先复用成熟的阅读器能力，包括阅读设置、笔记、统计、TTS、可选 AI 和 WebDAV 同步。
-- 采用流畅、清晰的现代自适应界面与独立的项目视觉设计。
+保持 ESJ Helper 为独立工程。后续按真机反馈评估在线章节、统一书库、有界缓存、离线下载和 EPUB/TXT 导出。
 
-## 技术方向
+## 构建与验收
 
-首选 Flutter + [Anx Reader](https://github.com/Anxcye/anx-reader) + [Foliate-js](https://github.com/johnfactotum/foliate-js)，待基础构建、动态章节和双平台兼容性验证通过后锁定上游基线。
+- [上游版本、许可证与 Android 构建步骤](docs/UPSTREAM.md)
+- [本轮测试记录与真机清单](docs/ALPHA-1.md)
+- [工作约定](AGENTS.md) · [初始路线图](docs/BOOTSTRAP.md)
 
-## 开发
+Android 测试包使用独立 applicationId `io.github.mr233333.esjnext`。保留 iOS、iPadOS 工程，未验证其编译和签名。软件中保留的 Anx 帮助、贡献者和第三方声明指向各自上游项目。G19 图标来自项目方，原始文件位于 docs/brand。
 
-- [Agent 工作约定](AGENTS.md)
-- [初始开发与验收](docs/BOOTSTRAP.md)
-
-ESJ NEXT 与 ESJ Helper 是独立工程；仅在许可允许时复用相关成果。项目尚未完成上游及第三方授权审计，正式许可证将在代码基线确认后确定。
+应用代码继承 [Anx Reader](https://github.com/Anxcye/anx-reader) 的 [MIT 许可](LICENSE) 与署名。第三方包和资源按各自条款使用。
