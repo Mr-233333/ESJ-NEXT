@@ -195,6 +195,7 @@ final glyphForSource = {
 
 Map<String, List<AnxGlyph>> iconGroups(Strings l) => {
   l.navigation: const [
+    AnxGlyph.home,
     AnxGlyph.shelf,
     AnxGlyph.chart,
     AnxGlyph.spark,

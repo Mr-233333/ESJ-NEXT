@@ -76,10 +76,10 @@ void main() {
       final l = Strings.of(t.element(find.byType(AnxTheme).first));
       final ordered = iconGroups(l).values.expand((g) => g);
       expect(ordered, unorderedEquals(AnxGlyph.values));
-      // The stepper minus and shelf list are new controls in the preview.
+      // New glyphs have no corresponding legacy icon.
       expect(
         AnxGlyph.values.where((g) => !legacyNames.containsKey(g)),
-        unorderedEquals([AnxGlyph.remove, AnxGlyph.list]),
+        unorderedEquals([AnxGlyph.remove, AnxGlyph.list, AnxGlyph.home]),
       );
       expect([
         ...glyphForSource.keys,
