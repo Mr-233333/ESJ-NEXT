@@ -32,7 +32,7 @@
 | Beta | 经批准的版本 tag | GitHub Pre-release 附件 |
 | Stable | 经批准的 main 正式基线与版本 tag | GitHub 正式 Release 附件 |
 
-- Alpha 构建完成提供 Actions run/Artifacts 链接及 APK 哈希；Artifact 到期不代表源码消失。如确有必要长期保留或方便直接下载 Alpha，须另获用户授权才建立独立 Pre-release。
+- Alpha 构建完成提供 Actions run/Artifacts 链接、实际 Artifact 名称及 APK 哈希；提醒用户登录 GitHub，在运行详情的 Artifacts 区下载 ZIP 并解压安装 APK。明确保留期限（默认建议 30 天，受仓库策略限制）；Artifact 到期不代表源码消失，按原候选 commit 重建须记录新的产物哈希。如确有必要长期保留或方便直接下载 Alpha，须另获用户授权才建立独立 Pre-release。
 - Beta/Stable 只有在用户明确授权、候选身份及相应验收符合约定后，才由 Actions 上传 APK 和 SHA256SUMS 并发布；Stable 不标记 Pre-release。Tag 必须指向实际构建来源，禁止用另一份未验收包偷换。如晋升改变版本或签名而需重建，须核对新的候选及批准范围。普通推送/测试通过不等于发行授权；不得重复发行。
 - 发行说明简洁写用户可感知变化及必要技术摘要；只在授权时调整正式发布入口。长期规则写入本文件，实际版本、哈希和测试状态写版本记录。
 
