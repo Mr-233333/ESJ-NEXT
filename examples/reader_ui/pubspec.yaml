@@ -1,0 +1,34 @@
+name: anx_reader_ui
+description: Interactive Flutter component preview for Anx Reader.
+publish_to: none
+
+environment:
+  sdk: '>=3.8.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: any
+  iconsx_plus: ^1.0.1
+  liquid_glass_shader: ^0.4.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+  generate: true
+  shaders:
+    - shaders/lens.frag
+    - shaders/lens_content_warp.frag
+    - shaders/lens_backdrop.frag
+  assets:
+    - assets/licenses/
+  fonts:
+    - family: AnxSans
+      fonts:
+        - asset: assets/Sans.ttf
