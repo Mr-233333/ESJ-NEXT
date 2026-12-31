@@ -1,5 +1,5 @@
 import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:anx_reader/ui/theme.dart';
 
 class SettingsPageBody extends StatefulWidget {
   const SettingsPageBody({
@@ -20,15 +20,16 @@ class SettingsPageBody extends StatefulWidget {
 class _SettingsPageBodyState extends State<SettingsPageBody> {
   @override
   Widget build(BuildContext context) {
+    final backgroundColor = EsjTheme.background(context, grouped: true);
     return CupertinoPageScaffold(
+      backgroundColor: backgroundColor,
       child: NestedScrollView(
         headerSliverBuilder: (BuildContext context, bool innerBoxIsScrolled) {
           return widget.isMobile
               ? <Widget>[
                   CupertinoSliverNavigationBar(
                     largeTitle: Text(widget.title),
-                    backgroundColor:
-                        Theme.of(context).appBarTheme.backgroundColor,
+                    backgroundColor: backgroundColor,
                   )
                 ]
               : <Widget>[];

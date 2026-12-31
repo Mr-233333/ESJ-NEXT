@@ -942,5 +942,14 @@
   "esjDeveloper": "開發",
   "esjFeedback": "問題回報",
   "esjAcknowledgements": "致謝",
-  "esjLicenseSubtitle": "ESJ NEXT 原創部分 · CC BY-NC-ND 4.0"
+  "esjLicenseSubtitle": "ESJ NEXT 原創部分 · CC BY-NC-ND 4.0",
+  "esjGlassMaterial": "液態玻璃材質",
+  "esjGlassMinimal": "省電",
+  "esjGlassStandard": "標準",
+  "esjGlassPremium": "高級",
+  "esjGlassEffective": "目前生效：{quality}",
+  "esjGlassReduced": "效能保護已降至：{quality}",
+  "esjGlassAccessible": "顯示輔助設定將檔位限制為：{quality}",
+  "esjOledDark": "OLED 深色",
+  "esjLegacyAppearance": "閱讀器與相容外觀"
 }

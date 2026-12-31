@@ -59,6 +59,8 @@ const Set<String> _prefsImportSkipKeys = {
   'pendingStorageMigration',
 };
 
+enum GlassMaterial { minimal, standard, premium }
+
 class Prefs extends ChangeNotifier {
   late SharedPreferences prefs;
   static final Prefs _instance = Prefs._internal();
@@ -619,8 +621,17 @@ class Prefs extends ChangeNotifier {
     return FontModel.fromJson(fontJson);
   }
 
-  /// Advanced material is the default. E-ink overrides the rendered material
-  /// without overwriting the user's preference.
+  GlassMaterial get glassMaterial =>
+      GlassMaterial.values.asNameMap()[prefs.getString('glassMaterial')] ??
+      GlassMaterial.standard;
+
+  set glassMaterial(GlassMaterial material) {
+    if (material == glassMaterial) return;
+    prefs.setString('glassMaterial', material.name);
+    notifyListeners();
+  }
+
+  /// Saved for compatibility with older versions and component previews.
   bool get componentHighMaterial =>
       prefs.getBool('componentHighMaterial') ?? true;
 

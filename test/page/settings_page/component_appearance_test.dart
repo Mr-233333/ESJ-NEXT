@@ -3,7 +3,8 @@ import 'package:anx_reader/l10n/generated/L10n.dart';
 import 'package:anx_reader/page/settings_page/appearance.dart';
 import 'package:anx_reader/widgets/common/reader_component_theme.dart';
 import 'package:anx_reader/widgets/common/reader_slider.dart';
-import 'package:anx_reader/widgets/settings/settings_tile.dart';
+import 'package:anx_reader/ui/pages/appearance.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:anx_reader_ui/anx_ui.dart' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,6 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 Widget host(Prefs prefs,
         {bool reduceMotion = false,
+        bool displayControls = false,
         double textScale = 1,
         Locale locale = const Locale('en')}) =>
     ListenableBuilder(
@@ -25,14 +27,16 @@ Widget host(Prefs prefs,
               textScaler: TextScaler.linear(textScale)),
           child: ReaderComponentTheme(
             ink: prefs.eInkMode,
-            highMaterial: prefs.componentHighMaterial,
+            highMaterial: false,
             motion: prefs.componentMotion,
             radius: prefs.componentRadius,
             iconStrokeWidth: prefs.componentIconStrokeWidth,
             child: child!,
           ),
         ),
-        home: const Scaffold(body: AppearanceSetting()),
+        home: displayControls
+            ? const EsjAppearancePage()
+            : const Scaffold(body: AppearanceSetting()),
       ),
     );
 
@@ -213,74 +217,56 @@ void main() {
     }
   });
 
-  testWidgets('Liquid defaults on, ink and reduced motion override reversibly',
+  testWidgets('E-ink and system reduced motion preserve the saved choices',
       (tester) async {
     SharedPreferences.setMockInitialValues(
-        {'locale': 'en', 'themeMode': 'dark'});
+        {'locale': 'en', 'themeMode': 'dark', 'componentHighMaterial': true});
     final prefs = Prefs();
     await prefs.initPrefs();
     tester.view.physicalSize = const Size(900, 1400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(host(prefs));
+    await tester.pumpWidget(host(prefs, displayControls: true));
     await tester.pumpAndSettle();
 
-    Finder tile(String name) => find.byKey(ValueKey(name));
+    Finder control(String name) => find.descendant(
+        of: find.byKey(ValueKey(name)), matching: find.byType(GlassSwitch));
     Future<void> toggle(String name) async {
-      final finder = tile(name);
+      final finder = control(name);
       await tester.ensureVisible(finder);
-      await tester.tap(find.descendant(
-        of: finder,
-        matching: find.byType(ui.AnxSwitch),
-      ));
+      await tester.tap(finder);
       await tester.pumpAndSettle();
     }
 
     ui.AnxTheme theme() =>
-        ui.AnxTheme.of(tester.element(tile('component-high-material')));
-    SettingsTile settings(String name) =>
-        tester.widget<SettingsTile>(tile(name));
+        ui.AnxTheme.of(tester.element(control('component-motion')));
 
-    expect(theme().display, ui.Display.liquid);
-    expect(prefs.componentHighMaterial, isTrue);
+    expect(theme().display, ui.Display.soft);
+    expect(prefs.glassMaterial, GlassMaterial.standard);
     expect(theme().motion, isTrue);
 
-    await toggle('component-high-material');
-    expect(theme().display, ui.Display.soft);
-    expect(prefs.componentHighMaterial, isFalse);
     await toggle('component-motion');
     expect(theme().motion, isFalse);
     expect(prefs.openBookAnimation, isFalse);
     await toggle('component-eink');
     expect(theme().display, ui.Display.ink);
-    expect(settings('component-high-material').enabled, isFalse);
-    expect(settings('component-motion').enabled, isFalse);
+    expect(tester.widget<GlassSwitch>(control('component-motion')).onChanged,
+        isNull);
     expect(prefs.themeMode, ThemeMode.dark);
     await toggle('component-eink');
     expect(theme().display, ui.Display.soft);
     expect(theme().motion, isFalse);
-    await toggle('component-high-material');
     await toggle('component-motion');
-    expect(theme().display, ui.Display.liquid);
-    expect(theme().motion, isTrue);
-    expect(prefs.openBookAnimation, isTrue);
-
-    await toggle('component-eink');
-    expect(prefs.componentHighMaterial, isTrue);
-    expect(prefs.componentMotion, isTrue);
-    await toggle('component-eink');
-    expect(theme().display, ui.Display.liquid);
     expect(theme().motion, isTrue);
 
-    await tester.pumpWidget(host(prefs, reduceMotion: true));
+    await tester
+        .pumpWidget(host(prefs, displayControls: true, reduceMotion: true));
     await tester.pumpAndSettle();
-    expect(theme().display, ui.Display.liquid);
     expect(theme().motion, isFalse);
-    expect(settings('component-motion').enabled, isFalse);
+    expect(tester.widget<GlassSwitch>(control('component-motion')).onChanged,
+        isNull);
     expect(prefs.componentMotion, isTrue);
-    await prefs.prefs.reload();
     expect(prefs.componentHighMaterial, isTrue);
-    expect(prefs.componentMotion, isTrue);
   });
 }

@@ -1010,5 +1010,14 @@
   "esjDeveloper": "开发",
   "esjFeedback": "问题反馈",
   "esjAcknowledgements": "致谢",
-  "esjLicenseSubtitle": "ESJ NEXT 原创部分 · CC BY-NC-ND 4.0"
+  "esjLicenseSubtitle": "ESJ NEXT 原创部分 · CC BY-NC-ND 4.0",
+  "esjGlassMaterial": "液态玻璃材质",
+  "esjGlassMinimal": "省电",
+  "esjGlassStandard": "标准",
+  "esjGlassPremium": "高级",
+  "esjGlassEffective": "当前生效：{quality}",
+  "esjGlassReduced": "性能保护已降至：{quality}",
+  "esjGlassAccessible": "显示辅助设置将档位限制为：{quality}",
+  "esjOledDark": "OLED 深色",
+  "esjLegacyAppearance": "阅读器与兼容外观"
 }

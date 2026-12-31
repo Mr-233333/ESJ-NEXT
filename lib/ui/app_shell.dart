@@ -71,7 +71,56 @@ class _EsjShellState extends State<EsjShell> {
     final title = _searching ? searchLabel : labels[_tab];
     final titleController = _titles[page];
 
+    final grouped = !_searching && _tab == 3;
+    final selectedQuality = EsjTheme.selectedQuality;
+    final bottomBar = GlassTabBar.searchable(
+      tabs: [
+        for (var i = 0; i < labels.length; i++)
+          GlassTab(
+            label: labels[i],
+            icon: Icon(icons[i]),
+            activeIcon: Icon(activeIcons[i]),
+          ),
+      ],
+      quality: selectedQuality,
+      backgroundQuality: selectedQuality == GlassQuality.premium
+          ? GlassQuality.standard
+          : GlassQuality.minimal,
+      whitenAtBottom: false,
+      selectedIndex: _tab,
+      onTabSelected: _select,
+      isSearchActive: _searching,
+      barHeight: 60,
+      verticalPadding: 10,
+      horizontalPadding: 14,
+      tabWidth: MediaQuery.sizeOf(context).width > 600 ? 92 : null,
+      selectedIconColor: EsjTheme.accent(context),
+      selectedLabelColor: EsjTheme.accent(context),
+      unselectedIconColor: EsjTheme.secondary(context),
+      unselectedLabelColor: EsjTheme.secondary(context),
+      searchConfig: GlassSearchBarConfig(
+        onSearchToggle: _toggleSearch,
+        hintText: strings.esjLocalSearch,
+        controller: _search,
+        focusNode: _focus,
+        autoFocusOnExpand: true,
+        enableIMEPersonalizedLearning: false,
+        onSubmitted: (_) => _focus.unfocus(),
+        onTapOutside: (_) => _focus.unfocus(),
+        cancelButtonSemanticLabel: strings.commonCancel,
+      ),
+    );
+
+    final topBar = GlassAppBar.pinned(
+      title: Text(title),
+      surfaceStyle: GlassAppBarSurfaceStyle.transparent,
+      largeTitleController: titleController,
+      backButton: false,
+      toolbarHeight: 30, // The root bar only presents the collapsed title.
+    );
+
     return EsjTheme(
+      grouped: grouped,
       child: PopScope<void>(
         canPop: !_searching && _tab == 0,
         onPopInvokedWithResult: (didPop, _) {
@@ -83,19 +132,19 @@ class _EsjShellState extends State<EsjShell> {
           }
         },
         child: GlassScaffold(
-          backgroundColor: EsjTheme.background(context),
-          statusBarStyle: GlassStatusBarStyle.auto,
+          backgroundColor: EsjTheme.background(context, grouped: grouped),
+          enableBackgroundSampling: false,
+          edgeStyle: GlassScrollEdgeStyle.soft,
+          topEdgeFadeExtent: 8,
+          bottomEdgeFadeExtent: 12,
           resizeToAvoidBottomInset: true,
-          appBar: GlassAppBar.pinned(
-            title: Text(title),
-            largeTitleController: titleController,
-            backButton: false,
-          ),
+          appBar: topBar,
           body: EsjScroll(
             key: PageStorageKey(page),
             title: title,
             controller: titleController,
-            hasTabBar: true,
+            topBarHeight: topBar.preferredSize.height,
+            bottomBarHeight: bottomBar.preferredSize.height,
             sliver: switch (page) {
               0 => StartContent(openLibrary: () => _select(1)),
               1 => const LibraryContent(),
@@ -104,38 +153,7 @@ class _EsjShellState extends State<EsjShell> {
               _ => SearchContent(query: _search),
             },
           ),
-          bottomBar: GlassTabBar.searchable(
-            tabs: [
-              for (var i = 0; i < labels.length; i++)
-                GlassTab(
-                  label: labels[i],
-                  icon: Icon(icons[i]),
-                  activeIcon: Icon(activeIcons[i]),
-                ),
-            ],
-            selectedIndex: _tab,
-            onTabSelected: _select,
-            isSearchActive: _searching,
-            barHeight: 60,
-            verticalPadding: 10,
-            horizontalPadding: 14,
-            tabWidth: MediaQuery.sizeOf(context).width > 600 ? 92 : null,
-            selectedIconColor: EsjTheme.accent(context),
-            selectedLabelColor: EsjTheme.accent(context),
-            unselectedIconColor: EsjTheme.secondary(context),
-            unselectedLabelColor: EsjTheme.secondary(context),
-            searchConfig: GlassSearchBarConfig(
-              onSearchToggle: _toggleSearch,
-              hintText: strings.esjLocalSearch,
-              controller: _search,
-              focusNode: _focus,
-              autoFocusOnExpand: true,
-              enableIMEPersonalizedLearning: false,
-              onSubmitted: (_) => _focus.unfocus(),
-              onTapOutside: (_) => _focus.unfocus(),
-              cancelButtonSemanticLabel: strings.commonCancel,
-            ),
-          ),
+          bottomBar: bottomBar,
         ),
       ),
     );

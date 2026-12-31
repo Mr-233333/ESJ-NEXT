@@ -12,6 +12,7 @@ import 'package:anx_reader/providers/sync.dart';
 import 'package:anx_reader/service/book_player/book_player_server.dart';
 import 'package:anx_reader/service/network/http_proxy_overrides.dart';
 import 'package:anx_reader/service/tts/tts_handler.dart';
+import 'package:anx_reader/ui/theme.dart';
 import 'package:anx_reader/utils/color_scheme.dart';
 import 'package:anx_reader/utils/error/common.dart';
 import 'package:anx_reader/utils/get_path/backup_restore_app.dart';
@@ -102,14 +103,7 @@ Future<void> main() async {
     ),
   );
 
-  runApp(
-    LiquidGlassWidgets.wrap(
-      adaptiveQuality: true,
-      respectSystemAccessibility: true,
-      brightnessResolver: Theme.maybeBrightnessOf,
-      child: const ProviderScope(child: MyApp()),
-    ),
-  );
+  runApp(const ProviderScope(child: MyApp()));
 }
 
 class MyApp extends ConsumerStatefulWidget {
@@ -288,14 +282,21 @@ class _MyAppState extends ConsumerState<MyApp>
             ),
             navigatorObservers: [heroineController],
             builder: (context, child) {
-              return ReaderComponentTheme(
-                ink: prefsNotifier.eInkMode,
-                highMaterial: prefsNotifier.componentHighMaterial,
-                motion: prefsNotifier.componentMotion,
-                radius: prefsNotifier.componentRadius,
-                iconStrokeWidth: prefsNotifier.componentIconStrokeWidth,
-                seed: prefsNotifier.themeColor,
-                child: AnxToast.wrap(context, child ?? const SizedBox.shrink()),
+              return LiquidGlassWidgets.wrap(
+                adaptiveQuality: true,
+                adaptiveConfig: EsjTheme.adaptiveConfig(context),
+                respectSystemAccessibility: true,
+                brightnessResolver: Theme.maybeBrightnessOf,
+                child: ReaderComponentTheme(
+                  ink: prefsNotifier.eInkMode,
+                  highMaterial: false,
+                  motion: prefsNotifier.componentMotion,
+                  radius: prefsNotifier.componentRadius,
+                  iconStrokeWidth: prefsNotifier.componentIconStrokeWidth,
+                  seed: prefsNotifier.themeColor,
+                  child:
+                      AnxToast.wrap(context, child ?? const SizedBox.shrink()),
+                ),
               );
             },
             navigatorKey: navigatorKey,

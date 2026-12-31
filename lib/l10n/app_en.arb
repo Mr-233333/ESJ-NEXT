@@ -1037,5 +1037,17 @@
   "esjDeveloper": "Development",
   "esjFeedback": "Report an issue",
   "esjAcknowledgements": "Acknowledgements",
-  "esjLicenseSubtitle": "ESJ NEXT originals · CC BY-NC-ND 4.0"
+  "esjLicenseSubtitle": "ESJ NEXT originals · CC BY-NC-ND 4.0",
+  "esjGlassMaterial": "Liquid glass material",
+  "esjGlassMinimal": "Power saving",
+  "esjGlassStandard": "Standard",
+  "esjGlassPremium": "Premium",
+  "esjGlassEffective": "Active quality: {quality}",
+  "@esjGlassEffective": {"placeholders": {"quality": {"type": "String"}}},
+  "esjGlassReduced": "Performance protection lowered quality to {quality}.",
+  "@esjGlassReduced": {"placeholders": {"quality": {"type": "String"}}},
+  "esjGlassAccessible": "Display accessibility limits the active quality to {quality}.",
+  "@esjGlassAccessible": {"placeholders": {"quality": {"type": "String"}}},
+  "esjOledDark": "OLED dark mode",
+  "esjLegacyAppearance": "Reader and compatibility controls"
 }

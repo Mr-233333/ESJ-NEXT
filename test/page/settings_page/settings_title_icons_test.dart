@@ -1,7 +1,7 @@
 import 'package:anx_reader/config/shared_preference_provider.dart';
 import 'package:anx_reader/l10n/generated/L10n.dart';
 import 'package:anx_reader/main.dart' show navigatorKey;
-import 'package:anx_reader/page/settings_page/appearance.dart';
+import 'package:anx_reader/ui/pages/appearance.dart';
 import 'package:anx_reader/ui/pages/settings.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
@@ -65,7 +65,7 @@ void main() {
       await tester.ensureVisible(appearance);
       await tester.tap(appearance);
       await tester.pumpAndSettle();
-      expect(find.byType(AppearanceSetting), findsOneWidget);
+      expect(find.byType(EsjAppearancePage), findsOneWidget);
       await tester.pageBack();
       await tester.pumpAndSettle();
       expect(find.byType(SettingsContent), findsOneWidget);

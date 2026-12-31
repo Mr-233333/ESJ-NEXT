@@ -10,7 +10,7 @@ fingerprint=$(sed -n 's/^Signer #[0-9]* certificate SHA-256 digest: //p' <<< "$c
 }
 
 version=$(awk '/^version:/ {print $2}' pubspec.yaml)
-[[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+-alpha\.[0-9]+\+[0-9]+$ ]]
+[[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+-alpha\.[0-9]+(\.[0-9]+)?\+[0-9]+$ ]]
 name=${version%+*}
 code=${version##*+}
 package=io.github.mr233333.esjnext

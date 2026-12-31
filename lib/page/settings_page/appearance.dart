@@ -8,7 +8,6 @@ import 'package:anx_reader/widgets/common/reader_slider.dart';
 import 'package:anx_reader/widgets/settings/settings_section.dart';
 import 'package:anx_reader/widgets/settings/settings_tile.dart';
 import 'package:anx_reader/widgets/settings/settings_title.dart';
-import 'package:anx_reader/widgets/settings/theme_mode.dart';
 import 'package:anx_reader_ui/anx_ui.dart' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_colorpicker/flutter_colorpicker.dart';
@@ -71,63 +70,12 @@ class _AppearanceSettingState extends State<AppearanceSetting> {
     return settingsSections(
       sections: [
         SettingsSection(
-          title: Text(L10n.of(context).settingsAppearanceTheme),
-          tiles: [
-            const CustomSettingsTile(
-                child: Padding(
-              padding: EdgeInsets.fromLTRB(20, 8, 20, 8),
-              child: ChangeThemeMode(),
-            )),
-            SettingsTile.navigation(
-                title: Text(L10n.of(context).settingsAppearanceThemeColor),
-                leading: const ui.AnxLineIcon(ui.AnxGlyph.palette),
-                onPressed: (context) async {
-                  await showColorPickerDialog(context);
-                }),
-            SettingsTile.switchTile(
-              title: const Text("OLED Dark Mode"),
-              leading: const ui.AnxLineIcon(ui.AnxGlyph.moon),
-              initialValue: Prefs().trueDarkMode,
-              onToggle: (bool value) {
-                setState(() {
-                  Prefs().trueDarkMode = value;
-                });
-              },
-            ),
-          ],
-        ),
-        SettingsSection(
             title: Text(L10n.of(context).componentAppearance),
             tiles: [
-              SettingsTile.switchTile(
-                key: const ValueKey('component-high-material'),
-                title: Text(L10n.of(context).componentHighMaterial),
-                leading: const ui.AnxLineIcon(ui.AnxGlyph.spark),
-                description:
-                    Text(L10n.of(context).componentHighMaterialDescription),
-                initialValue:
-                    Prefs().componentHighMaterial && !Prefs().eInkMode,
-                enabled: !Prefs().eInkMode,
-                onToggle: (value) => Prefs().componentHighMaterial = value,
-              ),
-              SettingsTile.switchTile(
-                key: const ValueKey('component-eink'),
-                title: Text(L10n.of(context).eInkMode),
-                leading: const ui.AnxLineIcon(ui.AnxGlyph.contrast),
-                description: Text(L10n.of(context).componentInkDescription),
-                initialValue: Prefs().eInkMode,
-                onToggle: (value) => Prefs().eInkMode = value,
-              ),
-              SettingsTile.switchTile(
-                key: const ValueKey('component-motion'),
-                title: Text(L10n.of(context).componentMotion),
-                leading: const ui.AnxLineIcon(ui.AnxGlyph.animation),
-                initialValue: Prefs().componentMotion &&
-                    !Prefs().eInkMode &&
-                    !MediaQuery.disableAnimationsOf(context),
-                enabled: !Prefs().eInkMode &&
-                    !MediaQuery.disableAnimationsOf(context),
-                onToggle: (value) => Prefs().componentMotion = value,
+              SettingsTile.navigation(
+                title: Text(L10n.of(context).settingsAppearanceThemeColor),
+                leading: const ui.AnxLineIcon(ui.AnxGlyph.palette),
+                onPressed: (context) => showColorPickerDialog(context),
               ),
               CustomSettingsTile(
                 child: ListTile(

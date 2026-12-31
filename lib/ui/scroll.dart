@@ -1,3 +1,4 @@
+import 'package:anx_reader/ui/theme.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
@@ -7,13 +8,14 @@ class EsjScroll extends StatelessWidget {
     required this.title,
     required this.controller,
     required this.sliver,
-    this.hasTabBar = false,
+    this.topBarHeight = 0,
+    this.bottomBarHeight = 0,
   });
 
   final String title;
   final GlassLargeTitleController controller;
   final Widget sliver;
-  final bool hasTabBar;
+  final double topBarHeight, bottomBarHeight;
 
   @override
   Widget build(BuildContext context) {
@@ -27,15 +29,72 @@ class EsjScroll extends StatelessWidget {
             controller: controller.scrollController,
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             slivers: [
-              const SliverToBoxAdapter(child: SizedBox(height: 50)),
-              GlassLargeTitle(text: title, controller: controller),
+              GlassLargeTitle(
+                text: title,
+                controller: controller,
+                padding: EdgeInsetsDirectional.fromSTEB(
+                  EsjTheme.pageInset,
+                  topBarHeight + 10,
+                  EsjTheme.pageInset,
+                  5,
+                ),
+                fontWeight: FontWeight.w800,
+                color: EsjTheme.label(context),
+              ),
               SliverPadding(
-                padding: EdgeInsets.fromLTRB(
-                    24, 18, 24, (hasTabBar ? 100 : 24) + bottom),
+                padding: EdgeInsets.fromLTRB(EsjTheme.pageInset, 12,
+                    EsjTheme.pageInset, bottomBarHeight + bottom + 12),
                 sliver: sliver,
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Shared appearance and about layout with space for the pinned back button.
+class EsjDetailPage extends StatefulWidget {
+  const EsjDetailPage({super.key, required this.title, required this.children});
+
+  final String title;
+  final List<Widget> children;
+
+  @override
+  State<EsjDetailPage> createState() => _EsjDetailPageState();
+}
+
+class _EsjDetailPageState extends State<EsjDetailPage> {
+  final _title = GlassLargeTitleController();
+
+  @override
+  void dispose() {
+    _title.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bar = GlassAppBar.pinned(
+      title: Text(widget.title),
+      surfaceStyle: GlassAppBarSurfaceStyle.transparent,
+      largeTitleController: _title,
+    );
+
+    return EsjTheme(
+      grouped: true,
+      child: GlassScaffold(
+        backgroundColor: EsjTheme.background(context, grouped: true),
+        enableBackgroundSampling: false,
+        edgeStyle: GlassScrollEdgeStyle.soft,
+        topEdgeFadeExtent: 8,
+        appBar: bar,
+        body: EsjScroll(
+          title: widget.title,
+          controller: _title,
+          topBarHeight: bar.preferredSize.height,
+          sliver: SliverList.list(children: widget.children),
         ),
       ),
     );

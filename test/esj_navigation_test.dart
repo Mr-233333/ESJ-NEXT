@@ -31,7 +31,12 @@ class EmptyTags extends TagList {
 
 Widget host({Brightness brightness = Brightness.light}) {
   return LiquidGlassWidgets.wrap(
-    adaptiveQuality: false,
+    adaptiveQuality: true,
+    adaptiveConfig: const GlassAdaptiveScopeConfig(
+      minQuality: GlassQuality.minimal,
+      maxQuality: GlassQuality.minimal,
+      initialQuality: GlassQuality.minimal,
+    ),
     brightnessResolver: Theme.maybeBrightnessOf,
     theme: const GlassThemeData.minimal(),
     child: ProviderScope(
@@ -61,7 +66,10 @@ Widget host({Brightness brightness = Brightness.light}) {
 void main() {
   testWidgets('One glass bar across tabs, independent local search and Back',
       (t) async {
-    SharedPreferences.setMockInitialValues({'componentMotion': false});
+    SharedPreferences.setMockInitialValues({
+      'componentMotion': false,
+      'componentHighMaterial': true,
+    });
     await Prefs().initPrefs();
     await t.binding.setSurfaceSize(const Size(390, 844));
     addTearDown(() => t.binding.setSurfaceSize(null));
@@ -79,6 +87,9 @@ void main() {
     final nav = find.byType(GlassTabBar);
     GlassTabBar bar() => t.widget<GlassTabBar>(nav);
     final identity = t.state(nav);
+    expect(Prefs().glassMaterial, GlassMaterial.standard);
+    expect(bar().quality, GlassQuality.standard);
+    expect(bar().backgroundQuality, GlassQuality.minimal);
     expect(find.byType(StartContent), findsOneWidget);
 
     bar().onTabSelected(1);
