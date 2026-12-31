@@ -17,7 +17,11 @@ import 'package:anx_reader/widgets/bookshelf/sync_button.dart';
 import 'package:anx_reader/widgets/common/reader_component_theme.dart';
 import 'package:anx_reader/widgets/settings/theme_mode.dart';
 import 'package:anx_reader/widgets/settings/about.dart';
+import 'package:anx_reader_ui/widgets/liquid.dart';
+import 'package:anx_reader_ui/widgets/tab_lens.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_floating_bottom_bar/flutter_floating_bottom_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart' as provider;
@@ -45,7 +49,9 @@ class EmptyNotes extends BookIdAndNotes {
 }
 
 Widget host(
-    {Brightness brightness = Brightness.light, List<Book> recent = const []}) {
+    {Brightness brightness = Brightness.light,
+    bool liquid = false,
+    List<Book> recent = const []}) {
   return ProviderScope(
     overrides: [
       notesStatisticsProvider.overrideWith(EmptyNoteCounts.new),
@@ -64,7 +70,7 @@ Widget host(
         theme: ThemeData(
             colorSchemeSeed: Prefs().themeColor, brightness: brightness),
         builder: (_, child) => ReaderComponentTheme(
-            highMaterial: false, seed: Prefs().themeColor, child: child!),
+            highMaterial: liquid, seed: Prefs().themeColor, child: child!),
         home: const HomeNavigation(),
       ),
     ),
@@ -175,5 +181,97 @@ void main() {
       expect(find.byType(StartPage), findsOneWidget);
       expect(tester.takeException(), isNull);
     }
+  });
+
+  testWidgets('Continuous tab motion and one system click per selection',
+      (t) async {
+    await t.binding.setSurfaceSize(const Size(390, 740));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    Prefs().reduceVibrationFeedback = false;
+    Prefs().autoHideBottomBar = true;
+    final clicks = <dynamic>[];
+    var unsupported = false;
+    final messenger = t.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'HapticFeedback.vibrate') {
+        clicks.add(call.arguments);
+        if (unsupported) throw PlatformException(code: 'unsupported');
+      }
+      return null;
+    });
+    addTearDown(() =>
+        messenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    await t.pumpWidget(host(liquid: true));
+    await t.pumpAndSettle();
+
+    Finder tab(String name) => find.byKey(ValueKey('tab-$name'));
+    final bar = find.byType(LiquidSelector);
+    final motion =
+        find.descendant(of: bar, matching: find.byType(LiquidMotion));
+    final state = t.state(motion);
+    final y = t.getCenter(bar).dy;
+    final controller = t
+        .widget<BottomBarScrollControllerProvider>(
+            find.byType(BottomBarScrollControllerProvider))
+        .scrollController;
+    final left = t.getCenter(tab('home'));
+    final right = t.getCenter(tab('search'));
+    await t.tap(tab('home'));
+    await t.pumpAndSettle();
+    expect(clicks, isEmpty);
+    await t.tap(tab('search'));
+    await t.pump();
+    expect(t.getCenter(bar).dy, closeTo(y, .01));
+    expect(t.state(motion), same(state));
+    await t.pump(const Duration(milliseconds: 16));
+    await t.pump(const Duration(milliseconds: 48));
+    final lens = t.widget<TabLensContent>(find.byType(TabLensContent));
+    final x = t.getTopLeft(bar).dx + lens.shape.center.dx;
+    expect(x, inExclusiveRange(left.dx, right.dx));
+    expect(t.getCenter(bar).dy, closeTo(y, .01));
+    expect(controller.positions.length, 1);
+    await t.tap(tab('store'));
+    await t.pumpAndSettle();
+    expect(t.state(motion), same(state));
+    expect(t.widget<LiquidSelector>(bar).selected, 2);
+    expect(clicks, List.filled(2, 'HapticFeedbackType.selectionClick'));
+
+    final hold = await t.startGesture(left);
+    await t.pump(const Duration(milliseconds: 160));
+    await hold.cancel();
+    await t.pumpAndSettle();
+    expect(t.widget<LiquidSelector>(bar).selected, 2);
+    expect(clicks.length, 2);
+
+    final drag = await t.startGesture(t.getCenter(tab('store')));
+    await drag.moveBy(const Offset(-50, 0));
+    await drag.moveTo(left);
+    await t.pump();
+    expect(t.widget<LiquidMotion>(motion).tracking, isTrue);
+    expect(clicks.length, 2);
+    await drag.up();
+    await t.pumpAndSettle();
+    expect(t.widget<LiquidSelector>(bar).selected, 0);
+    expect(clicks.length, 3);
+    Prefs().reduceVibrationFeedback = true;
+    await t.tap(tab('store'));
+    await t.pumpAndSettle();
+    expect(clicks.length, 3);
+    // Back from a scrolled catalog must not leave the empty home without tabs.
+    await t.binding.setSurfaceSize(const Size(390, 450));
+    await t.pumpAndSettle();
+    await t.dragFrom(const Offset(160, 260), const Offset(0, -140));
+    await t.pumpAndSettle();
+    expect(t.getCenter(bar).dy, greaterThan(450));
+    Prefs().reduceVibrationFeedback = false;
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
+    expect(tab('home').hitTestable(), findsOneWidget);
+    expect(clicks.length, 3);
+    unsupported = true;
+    await t.tap(tab('search'));
+    await t.pumpAndSettle();
+    expect(clicks, List.filled(4, 'HapticFeedbackType.selectionClick'));
+    expect(t.takeException(), isNull);
   });
 }

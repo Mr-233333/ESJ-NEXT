@@ -140,9 +140,22 @@ enum _Tab { home, library, store, search }
 class _HomeNavigationState extends State<HomeNavigation> {
   _Tab current = _Tab.home;
 
-  void select(_Tab tab) {
+  // The plugin has no public show() method. Only reset a hidden bar when
+  // leaving a scrolled page via Back or a shortcut to a non-scrollable page.
+  bool _barHidden = false;
+  Key? _recoveryKey;
+
+  void select(_Tab tab, {bool fromNavigation = false}) {
+    if (tab == current) return;
     FocusManager.instance.primaryFocus?.unfocus();
-    if (tab != current) setState(() => current = tab);
+    setState(() {
+      current = tab;
+      if (_barHidden && !fromNavigation) {
+        _barHidden = false;
+        _recoveryKey = UniqueKey();
+      }
+    });
+    if (fromNavigation) VibrationService.navigationClick();
   }
 
   @override
@@ -171,10 +184,8 @@ class _HomeNavigationState extends State<HomeNavigation> {
             items: destinations,
             current: current.index,
             wide: wide,
-            onSelect: (index) {
-              VibrationService.heavy();
-              select(_Tab.values[index]);
-            },
+            onSelect: (index) =>
+                select(_Tab.values[index], fromNavigation: true),
           ),
         );
 
@@ -225,7 +236,9 @@ class _HomeNavigationState extends State<HomeNavigation> {
               return Scaffold(
                 extendBody: true,
                 body: BottomBar(
-                  key: ValueKey(current),
+                  key: _recoveryKey,
+                  onBottomBarHidden: () => _barHidden = true,
+                  onBottomBarShown: () => _barHidden = false,
                   width: constraints.maxWidth < 350
                       ? constraints.maxWidth - 20
                       : 330,
