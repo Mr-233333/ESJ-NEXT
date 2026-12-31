@@ -11,13 +11,15 @@
 
 ## 许可与边界
 
-- 保留根 LICENSE 中 Anxcye 的版权及 MIT 文本。该许可对应上游代码，G19 为用户提供的项目品牌素材，未授予独立商标使用权。
+- Anxcye 的版权及完整 MIT 许可保存在 [Anx-Reader.txt](../assets/notices/Anx-Reader.txt) 中。G19 为项目自有品牌，Alpha.3 起其授权范围见[项目许可证](../LICENSE)。
 - assets/foliate-js 是随上述 commit 一同锁定的修改版。该目录 README 标注 johnfactotum/foliate-js 和 readest/foliate-js 为 MIT，未提供独立基线 SHA。保留 package.json 的 ISC 字段，不据此改写原作者许可。两个项目的 LICENSE 文本一致。保留 PDF.js、Babel 的内嵌声明与 dist 许可。补充 [Foliate](https://github.com/johnfactotum/foliate-js)、[fflate](https://github.com/101arrowz/fflate)、[zip.js](https://github.com/gildas-lormeau/zip.js)、[Prism](https://github.com/PrismJS/prism/tree/v1.29.0) 的许可。
 - assets/README.md 保留上游 Pixabay 来源清单。思源宋体随附 [Adobe OFL](https://github.com/adobe-fonts/source-han-serif/blob/release/LICENSE.txt)。UI 包 assets/licenses 保留 Sans OFL 及两份玻璃组件声明。
 - third_party 中 webdav_client 为 BSD-3-Clause，webview_cef 为 Apache-2.0，googleai_dart 与 langchain_google 为 MIT。Git fork 固定到 pubspec.lock 的 resolved-ref，flutter_inappwebview 为 Apache-2.0，flutter_tts、flutter_heatmap_calendar、staggered_reorderable、share_handler_android、langchain_dart 为 MIT。
 - 以上为内部测试核对。正式再分发前仍须复核精简字体的修改及保留名称、上游图标、背景素材、内嵌 JS 具体版本和完整依赖声明。Windows 运行时 DLL 不作为 Android 项目交付内容。
 
-## Linux 构建
+- Alpha.3 固定 [liquid_glass_widgets 1.35.0](https://pub.dev/packages/liquid_glass_widgets/versions/1.35.0)，保留[原库 MIT 许可](../assets/notices/liquid_glass_widgets.txt)。
+
+## Alpha.1 Linux 构建记录
 
 使用 Flutter 3.47.9（c197ca5199e9ee5661e865596c9c07294dfab51c）、Dart 3.13.7、JDK 17、Android SDK 36、Build Tools 35/36、NDK 28.2.13676358、CMake 3.22.1。Gradle 8.14、AGP 8.11.1、Kotlin 2.2.20。Flutter Linux x64 官方包 SHA-256 为 25ed8c3c29d51a7353f2a944310b478af8214920639524b19c50a19e6c044c5a。
 

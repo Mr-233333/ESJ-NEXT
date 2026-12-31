@@ -1,0 +1,366 @@
+import 'dart:io';
+
+import 'package:anx_reader/config/shared_preference_provider.dart';
+import 'package:anx_reader/enums/sort_field.dart';
+import 'package:anx_reader/enums/sort_order.dart';
+import 'package:anx_reader/l10n/generated/L10n.dart';
+import 'package:anx_reader/models/book.dart';
+import 'package:anx_reader/providers/book_filters.dart';
+import 'package:anx_reader/providers/book_list.dart';
+import 'package:anx_reader/providers/tags.dart';
+import 'package:anx_reader/service/book.dart';
+import 'package:anx_reader/ui/book_row.dart';
+import 'package:anx_reader/ui/pages/start.dart';
+import 'package:anx_reader/ui/theme.dart';
+import 'package:anx_reader/utils/get_path/get_temp_dir.dart';
+import 'package:anx_reader/utils/platform_utils.dart';
+import 'package:anx_reader/widgets/bookshelf/book_bottom_sheet.dart';
+import 'package:anx_reader/widgets/bookshelf/book_cover.dart';
+import 'package:anx_reader/widgets/bookshelf/sync_status_bottom_sheet.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart' show showModalBottomSheet;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as path;
+
+class LibraryContent extends ConsumerStatefulWidget {
+  const LibraryContent({super.key});
+
+  @override
+  ConsumerState<LibraryContent> createState() => _LibraryContentState();
+}
+
+class _LibraryContentState extends ConsumerState<LibraryContent> {
+  bool _picking = false;
+
+  Future<void> _import() async {
+    if (_picking) return;
+    _picking = true;
+    try {
+      final selection =
+          await FilePicker.platform.pickFiles(allowMultiple: true);
+      if (selection == null || !mounted) return;
+      final files = <File>[];
+      for (final item in selection.files) {
+        final source = item.path;
+        if (source == null) continue;
+        final file = File(source);
+        if (AnxPlatform.isAndroid) {
+          files.add(file);
+        } else {
+          // The importer deletes its inputs. Never give it the original file.
+          final temp = await (await getAnxTempDir()).createTemp('esj-import-');
+          files.add(
+              await file.copy(path.join(temp.path, path.basename(item.name))));
+        }
+      }
+      if (mounted && files.isNotEmpty) importBookList(files, context, ref);
+    } catch (error) {
+      if (!mounted) return;
+      final l = L10n.of(context);
+      await showCupertinoDialog<void>(
+        context: context,
+        builder: (context) => CupertinoAlertDialog(
+          title: Text(l.filePickerFailed(error.toString())),
+          actions: [
+            CupertinoDialogAction(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(l.commonOk),
+            )
+          ],
+        ),
+      );
+    } finally {
+      _picking = false;
+    }
+  }
+
+  Future<T?> _choose<T>(String title, List<(T, String)> options) {
+    final l = L10n.of(context);
+    return showCupertinoModalPopup<T>(
+      context: context,
+      builder: (context) => CupertinoActionSheet(
+        title: Text(title),
+        actions: [
+          for (final (value, label) in options)
+            CupertinoActionSheetAction(
+                child: Text(label),
+                onPressed: () => Navigator.of(context).pop(value)),
+        ],
+        cancelButton: CupertinoActionSheetAction(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(l.commonCancel)),
+      ),
+    );
+  }
+
+  Future<void> _sort() async {
+    final l = L10n.of(context);
+    final currentOrder = Prefs().sortOrder;
+    final nextOrder = currentOrder == SortOrderEnum.ascending
+        ? SortOrderEnum.descending
+        : SortOrderEnum.ascending;
+    final choice =
+        await _choose<(SortFieldEnum, SortOrderEnum)>(l.componentSort, [
+      for (final field in SortFieldEnum.values)
+        ((field, currentOrder), field.getL10n(context)),
+      ((Prefs().sortField, nextOrder), nextOrder.getL10n(context)),
+    ]);
+    if (!mounted || choice == null) return;
+    Prefs().sortField = choice.$1;
+    Prefs().sortOrder = choice.$2;
+    ref.invalidate(bookListProvider);
+  }
+
+  Future<void> _tags() async {
+    final l = L10n.of(context);
+    final tags = ref.read(tagListProvider).valueOrNull ?? [];
+    final selected = ref.read(tagSelectionProvider);
+    final choice = await _choose<int>(l.bookshelfFilterTagsTooltip, [
+      (0, l.esjAll),
+      (kNoTagFilterId, l.esjUntagged),
+      for (final tag in tags)
+        (tag.id, '${selected.contains(tag.id) ? '✓  ' : ''}${tag.name}'),
+    ]);
+    if (!mounted || choice == null) return;
+    final notifier = ref.read(tagSelectionProvider.notifier);
+    if (choice == 0) {
+      notifier.clear();
+    } else {
+      notifier.toggle(choice);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = L10n.of(context);
+    final groups = ref.watch(bookListProvider);
+    final status = ref.watch(readingStatusFilterNotifierProvider);
+    final tagsSelected = ref.watch(tagSelectionProvider);
+    ref.watch(tagListProvider);
+    final books =
+        groups.valueOrNull?.expand((group) => group).toList() ?? <Book>[];
+
+    final filters = {
+      ReadingStatusFilter.none: strings.esjAll,
+      ReadingStatusFilter.reading: strings.bookshelfFilterReading,
+      ReadingStatusFilter.finished: strings.bookshelfFilterFinished,
+      ReadingStatusFilter.notStarted: strings.bookshelfFilterNotStarted,
+    };
+    return SliverMainAxisGroup(slivers: [
+      SliverToBoxAdapter(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              spacing: 12,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                CupertinoButton.filled(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  onPressed: _import,
+                  child: Text(strings.esjImport),
+                ),
+                _ToolbarButton(CupertinoIcons.arrow_up_arrow_down,
+                    strings.componentSort, _sort),
+                _ToolbarButton(CupertinoIcons.tag,
+                    strings.bookshelfFilterTagsTooltip, _tags,
+                    selected: tagsSelected.isNotEmpty),
+                _ToolbarButton(
+                    CupertinoIcons.arrow_clockwise,
+                    strings.settingsSync,
+                    () => showSyncStatusBottomSheet(context)),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              children: [
+                for (final entry in filters.entries)
+                  Semantics(
+                      selected: status == entry.key,
+                      child: CupertinoButton(
+                        color: status == entry.key
+                            ? EsjTheme.surface(context)
+                            : null,
+                        borderRadius: BorderRadius.circular(22),
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        onPressed: () => ref
+                            .read(readingStatusFilterNotifierProvider.notifier)
+                            .toggle(entry.key),
+                        child: Text(entry.value,
+                            style: TextStyle(
+                                fontSize: 14,
+                                color: status == entry.key
+                                    ? EsjTheme.accent(context)
+                                    : EsjTheme.secondary(context))),
+                      )),
+              ],
+            ),
+            const SizedBox(height: 24),
+          ],
+        ),
+      ),
+      if (books.isNotEmpty)
+        SliverGrid.builder(
+          gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+            maxCrossAxisExtent: 188,
+            mainAxisSpacing: 24,
+            crossAxisSpacing: 18,
+            mainAxisExtent: 180 + MediaQuery.textScalerOf(context).scale(61),
+          ),
+          itemCount: books.length,
+          itemBuilder: (_, index) => _ShelfBook(book: books[index]),
+        )
+      else
+        SliverToBoxAdapter(
+            child: groups.isLoading
+                ? const Center(child: CupertinoActivityIndicator())
+                : EsjEmpty(
+                    icon: CupertinoIcons.book,
+                    title: groups.hasError
+                        ? strings.commonFailed
+                        : strings.bookshelfTips_1,
+                    detail: groups.hasError ? null : strings.bookshelfTips_2,
+                    action: groups.hasError ? strings.commonRetry : null,
+                    onTap: () => ref.invalidate(bookListProvider),
+                  )),
+    ]);
+  }
+}
+
+class _ToolbarButton extends StatelessWidget {
+  const _ToolbarButton(this.icon, this.label, this.onTap,
+      {this.selected = false});
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        label: label,
+        selected: selected,
+        child: CupertinoButton(
+          padding: const EdgeInsets.all(9),
+          color: EsjTheme.surface(context),
+          onPressed: onTap,
+          child: Icon(icon,
+              size: 19,
+              color: selected
+                  ? EsjTheme.accent(context)
+                  : EsjTheme.label(context)),
+        ),
+      );
+}
+
+class _ShelfBook extends ConsumerWidget {
+  const _ShelfBook({required this.book});
+  final Book book;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    void actions() {
+      showModalBottomSheet<void>(
+        context: context,
+        useSafeArea: true,
+        isScrollControlled: true,
+        builder: (_) => BookBottomSheet(book: book),
+      );
+    }
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Expanded(
+          child: GestureDetector(
+        onLongPress: actions,
+        child: CupertinoButton(
+          padding: EdgeInsets.zero,
+          onPressed: () => openEsjBook(context, ref, book),
+          child: Center(
+              child: AspectRatio(
+            aspectRatio: 0.69,
+            child: BookCover(book: book, radius: 6, decodeAtDisplaySize: true),
+          )),
+        ),
+      )),
+      const SizedBox(height: 8),
+      Row(children: [
+        Expanded(
+            child: Text(book.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                    fontSize: 14, fontWeight: FontWeight.w600))),
+        Semantics(
+          label: L10n.of(context).readingPageBookDetails,
+          child: CupertinoButton(
+            padding: EdgeInsets.zero,
+            minimumSize: const Size(32, 28),
+            onPressed: actions,
+            child: const Icon(CupertinoIcons.ellipsis, size: 16),
+          ),
+        ),
+      ]),
+      Text(book.author,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(fontSize: 13, color: EsjTheme.secondary(context))),
+      const SizedBox(height: 4),
+      Text(readingProgress(book),
+          style: TextStyle(fontSize: 12, color: EsjTheme.accent(context))),
+    ]);
+  }
+}
+
+class SearchContent extends ConsumerWidget {
+  const SearchContent({super.key, required this.query});
+  final TextEditingController query;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = L10n.of(context);
+    final books = ref.watch(searchableBooksProvider);
+    return ValueListenableBuilder<TextEditingValue>(
+      valueListenable: query,
+      builder: (context, value, _) {
+        final needle = value.text.trim().toLowerCase();
+        if (needle.isEmpty) {
+          return SliverToBoxAdapter(
+              child: EsjEmpty(
+            icon: CupertinoIcons.search,
+            title: l.esjLocalSearch,
+          ));
+        }
+        return books.when(
+          loading: () => const SliverToBoxAdapter(
+              child: Center(child: CupertinoActivityIndicator())),
+          error: (_, __) => SliverToBoxAdapter(
+              child: EsjEmpty(
+            icon: CupertinoIcons.exclamationmark_circle,
+            title: l.commonFailed,
+            action: l.commonRetry,
+            onTap: () => ref.invalidate(searchableBooksProvider),
+          )),
+          data: (allBooks) {
+            final hits = allBooks
+                .where((book) =>
+                    book.title.toLowerCase().contains(needle) ||
+                    book.author.toLowerCase().contains(needle))
+                .toList();
+            if (hits.isEmpty) {
+              return SliverToBoxAdapter(
+                  child: EsjEmpty(
+                icon: CupertinoIcons.search,
+                title: l.esjNoLocalMatches,
+              ));
+            }
+            return SliverList.builder(
+              itemCount: hits.length,
+              itemBuilder: (_, index) => EsjBookRow(book: hits[index]),
+            );
+          },
+        );
+      },
+    );
+  }
+}

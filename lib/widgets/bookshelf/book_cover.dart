@@ -12,12 +12,14 @@ class BookCover extends StatelessWidget {
     this.height,
     this.width,
     this.radius,
+    this.decodeAtDisplaySize = false,
   });
 
   final Book book;
   final double? height;
   final double? width;
   final double? radius;
+  final bool decodeAtDisplaySize;
 
   static const _grayscale = ColorFilter.matrix([
     .2126,
@@ -58,15 +60,30 @@ class BookCover extends StatelessWidget {
     Widget child;
 
     if (file.existsSync()) {
-      child = Container(
-        decoration: BoxDecoration(
-          image: DecorationImage(
-            image: FileImage(file),
-            colorFilter: ink ? _grayscale : null,
-            fit: BoxFit.cover,
-          ),
-        ),
-      );
+      Widget painting(ImageProvider image) => Container(
+            decoration: BoxDecoration(
+              image: DecorationImage(
+                image: image,
+                colorFilter: ink ? _grayscale : null,
+                fit: decodeAtDisplaySize ? BoxFit.contain : BoxFit.cover,
+              ),
+            ),
+          );
+      child = !decodeAtDisplaySize
+          ? painting(FileImage(file))
+          : LayoutBuilder(builder: (context, constraints) {
+              final cacheWidth =
+                  decodeAtDisplaySize && constraints.hasBoundedWidth
+                      ? (constraints.maxWidth *
+                              MediaQuery.devicePixelRatioOf(context))
+                          .ceil()
+                      : null;
+              return painting(ResizeImage.resizeIfNeeded(
+                cacheWidth != null && cacheWidth > 0 ? cacheWidth : null,
+                null,
+                FileImage(file),
+              ));
+            });
     } else {
       // Default cover with responsive text and icon
       child = LayoutBuilder(

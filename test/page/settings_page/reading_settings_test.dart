@@ -3,7 +3,7 @@ import 'package:anx_reader/l10n/generated/L10n.dart';
 import 'package:anx_reader/main.dart' show navigatorKey;
 import 'package:anx_reader/models/book.dart';
 import 'package:anx_reader/page/reading_page.dart';
-import 'package:anx_reader/page/settings_page/more_settings_page.dart';
+import 'package:anx_reader/ui/pages/settings.dart';
 import 'package:anx_reader/page/settings_page/reading.dart';
 import 'package:anx_reader/widgets/common/reader_component_theme.dart';
 import 'package:anx_reader/widgets/reading_page/more_settings/more_settings.dart'
@@ -65,31 +65,19 @@ Future<L10n> mount(WidgetTester tester, Widget body,
 
 void main() {
   for (final desktop in [true, false]) {
-    testWidgets('More settings > Reading on ${desktop ? "desktop" : "phone"}',
+    testWidgets('Settings > Reading on ${desktop ? "desktop" : "phone"}',
         (tester) async {
-      final l10n = await mount(tester, const MoreSettings(), desktop: desktop);
-      await tester.tap(find.text(l10n.settingsMoreSettings));
-      await tester.pumpAndSettle();
-      expect(find.byType(SubMoreSettings), findsOneWidget);
-      final category = find.widgetWithText(ListTile, l10n.settingsReading);
+      final l10n = await mount(
+          tester, const CustomScrollView(slivers: [SettingsContent()]),
+          desktop: desktop);
+      final category = find.text(l10n.settingsReading);
+      await tester.ensureVisible(category);
       await tester.tap(category);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
 
       final detail = find.byType(ReadingSettings);
       expect(detail, findsOneWidget);
-      expect(category, desktop ? findsOneWidget : findsNothing);
-      if (desktop) {
-        await tester
-            .tap(find.widgetWithText(ListTile, l10n.settingsAppearance));
-        await tester.pumpAndSettle();
-        expect(detail, findsNothing);
-        await tester.tap(category);
-        await tester.pumpAndSettle();
-        expect(detail, findsOneWidget);
-        expect(tester.getRect(detail).left,
-            greaterThan(tester.getRect(category).right));
-      }
       final scroll = find.descendant(
         of: detail,
         matching: find.byWidgetPredicate(

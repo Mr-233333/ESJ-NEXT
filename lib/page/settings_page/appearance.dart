@@ -206,15 +206,6 @@ class _AppearanceSettingState extends State<AppearanceSetting> {
                 },
               ),
               SettingsTile.switchTile(
-                title: Text(L10n.of(context).settingsAdvancedAutoHideBottomBar),
-                leading: const ui.AnxLineIcon(ui.AnxGlyph.jumpBottom),
-                initialValue: Prefs().autoHideBottomBar,
-                onToggle: (value) {
-                  Prefs().autoHideBottomBar = value;
-                  setState(() {});
-                },
-              ),
-              SettingsTile.switchTile(
                 title: Text(L10n.of(context).reduceVibrationFeedback),
                 leading: const ui.AnxLineIcon(ui.AnxGlyph.vibration),
                 initialValue: Prefs().reduceVibrationFeedback,

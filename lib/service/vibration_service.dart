@@ -1,5 +1,4 @@
 import 'package:anx_reader/config/shared_preference_provider.dart';
-import 'package:flutter/services.dart';
 import 'package:haptic_feedback/haptic_feedback.dart';
 import 'package:vibration/vibration.dart';
 import 'package:vibration/vibration_presets.dart';
@@ -9,18 +8,6 @@ import 'package:vibration/vibration_presets.dart';
 /// [VibrationType] and not worry about platform differences.
 class VibrationService {
   const VibrationService._();
-
-  /// Navigation uses the system preference and never falls back to a buzz.
-  static Future<void> navigationClick() async {
-    if (_shouldSuppressFeedback()) return;
-    try {
-      await HapticFeedback.selectionClick();
-    } on MissingPluginException {
-      // No platform haptic support.
-    } on PlatformException {
-      // A rejected click must stay silent.
-    }
-  }
 
   /// Main entry point. Pick a [VibrationType] and this will route it to either
   /// the platform haptics API or a vibration preset.

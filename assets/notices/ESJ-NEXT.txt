@@ -1,0 +1,20 @@
+ESJ NEXT licensing, effective with Alpha.3
+
+Copyright (c) 2026 Mr-233333 and ESJ NEXT contributors
+
+ESJ NEXT original material that the project licensor has the right to license,
+including original interface code, documentation and G19 artwork, is licensed
+under Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International
+(CC BY-NC-ND 4.0). Attribute the material to ESJ NEXT / Mr-233333.
+
+https://creativecommons.org/licenses/by-nc-nd/4.0/
+Full legal text: assets/notices/CC-BY-NC-ND-4.0.txt
+
+Anx Reader code and documentation, including the underlying portions of adapted
+files, remain under their MIT license. The original Anxcye notice and the
+complete license are in assets/notices/Anx-Reader.txt. Foliate-js and
+liquid_glass_widgets retain their own notices under assets/notices/. Other
+third-party components remain subject to their respective licenses.
+
+This notice does not revoke permissions already granted for earlier versions.
+No trademark rights are granted.

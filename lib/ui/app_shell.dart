@@ -1,0 +1,143 @@
+import 'package:anx_reader/l10n/generated/L10n.dart';
+import 'package:anx_reader/ui/pages/library.dart';
+import 'package:anx_reader/ui/pages/settings.dart';
+import 'package:anx_reader/ui/pages/start.dart';
+import 'package:anx_reader/ui/scroll.dart';
+import 'package:anx_reader/ui/theme.dart';
+import 'package:flutter/cupertino.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+
+class EsjShell extends StatefulWidget {
+  const EsjShell({super.key});
+
+  @override
+  State<EsjShell> createState() => _EsjShellState();
+}
+
+class _EsjShellState extends State<EsjShell> {
+  final _titles = List.generate(5, (_) => GlassLargeTitleController());
+  final _search = TextEditingController();
+  final _focus = FocusNode();
+  int _tab = 0;
+  bool _searching = false;
+
+  void _toggleSearch(bool active) {
+    if (active == _searching) return;
+    if (!active) {
+      _focus.unfocus();
+      _search.clear();
+    }
+    setState(() => _searching = active);
+  }
+
+  void _select(int index) {
+    if (_searching) _toggleSearch(false);
+    if (index != _tab) setState(() => _tab = index);
+  }
+
+  @override
+  void dispose() {
+    for (final title in _titles) {
+      title.dispose();
+    }
+    _focus.dispose();
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = L10n.of(context);
+    final searchLabel = strings.contextMenuSearch;
+    final labels = [
+      strings.esjHome,
+      strings.navBarBookshelf,
+      strings.esjStore,
+      strings.navBarSettings,
+    ];
+    const icons = [
+      CupertinoIcons.house,
+      CupertinoIcons.book,
+      CupertinoIcons.square_grid_2x2,
+      CupertinoIcons.gear_alt,
+    ];
+    const activeIcons = [
+      CupertinoIcons.house_fill,
+      CupertinoIcons.book_fill,
+      CupertinoIcons.square_grid_2x2_fill,
+      CupertinoIcons.gear_alt_fill,
+    ];
+    final page = _searching ? labels.length : _tab;
+    final title = _searching ? searchLabel : labels[_tab];
+    final titleController = _titles[page];
+
+    return EsjTheme(
+      child: PopScope<void>(
+        canPop: !_searching && _tab == 0,
+        onPopInvokedWithResult: (didPop, _) {
+          if (didPop) return;
+          if (_searching) {
+            _toggleSearch(false);
+          } else {
+            _select(0);
+          }
+        },
+        child: GlassScaffold(
+          backgroundColor: EsjTheme.background(context),
+          statusBarStyle: GlassStatusBarStyle.auto,
+          resizeToAvoidBottomInset: true,
+          appBar: GlassAppBar.pinned(
+            title: Text(title),
+            largeTitleController: titleController,
+            backButton: false,
+          ),
+          body: EsjScroll(
+            key: PageStorageKey(page),
+            title: title,
+            controller: titleController,
+            hasTabBar: true,
+            sliver: switch (page) {
+              0 => StartContent(openLibrary: () => _select(1)),
+              1 => const LibraryContent(),
+              2 => const StoreContent(),
+              3 => const SettingsContent(),
+              _ => SearchContent(query: _search),
+            },
+          ),
+          bottomBar: GlassTabBar.searchable(
+            tabs: [
+              for (var i = 0; i < labels.length; i++)
+                GlassTab(
+                  label: labels[i],
+                  icon: Icon(icons[i]),
+                  activeIcon: Icon(activeIcons[i]),
+                ),
+            ],
+            selectedIndex: _tab,
+            onTabSelected: _select,
+            isSearchActive: _searching,
+            barHeight: 60,
+            verticalPadding: 10,
+            horizontalPadding: 14,
+            tabWidth: MediaQuery.sizeOf(context).width > 600 ? 92 : null,
+            selectedIconColor: EsjTheme.accent(context),
+            selectedLabelColor: EsjTheme.accent(context),
+            unselectedIconColor: EsjTheme.secondary(context),
+            unselectedLabelColor: EsjTheme.secondary(context),
+            searchConfig: GlassSearchBarConfig(
+              onSearchToggle: _toggleSearch,
+              hintText: strings.esjLocalSearch,
+              controller: _search,
+              focusNode: _focus,
+              autoFocusOnExpand: true,
+              enableIMEPersonalizedLearning: false,
+              onSubmitted: (_) => _focus.unfocus(),
+              onTapOutside: (_) => _focus.unfocus(),
+              cancelButtonSemanticLabel: strings.commonCancel,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

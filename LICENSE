@@ -1,21 +1,20 @@
-MIT License
+ESJ NEXT licensing, effective with Alpha.3
 
-Copyright (c) 2025 Anxcye
+Copyright (c) 2026 Mr-233333 and ESJ NEXT contributors
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+ESJ NEXT original material that the project licensor has the right to license,
+including original interface code, documentation and G19 artwork, is licensed
+under Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International
+(CC BY-NC-ND 4.0). Attribute the material to ESJ NEXT / Mr-233333.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+https://creativecommons.org/licenses/by-nc-nd/4.0/
+Full legal text: assets/notices/CC-BY-NC-ND-4.0.txt
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+Anx Reader code and documentation, including the underlying portions of adapted
+files, remain under their MIT license. The original Anxcye notice and the
+complete license are in assets/notices/Anx-Reader.txt. Foliate-js and
+liquid_glass_widgets retain their own notices under assets/notices/. Other
+third-party components remain subject to their respective licenses.
+
+This notice does not revoke permissions already granted for earlier versions.
+No trademark rights are granted.

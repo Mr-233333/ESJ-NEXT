@@ -928,5 +928,19 @@
   "imageViewerRotateRight": "向右旋轉",
   "imageViewerFit": "符合視窗",
   "imageViewerGestures": "雙指縮放或旋轉，雙擊放大或重設",
-  "imageViewerError": "無法顯示此圖片"
+  "imageViewerError": "無法顯示此圖片",
+  "esjLocalSearch": "搜尋本機書名或作者",
+  "esjNoLocalMatches": "書庫中沒有符合的書籍",
+  "esjStoreOffline": "書城尚未接入 ESJ",
+  "esjStoreOfflineDetail": "你可以在書庫匯入並閱讀本機電子書。",
+  "esjAll": "全部",
+  "esjUntagged": "無標籤",
+  "esjReadingExperience": "閱讀體驗",
+  "esjDataGroup": "資料與同步",
+  "esjExtensions": "閱讀擴充",
+  "esjGeneral": "一般",
+  "esjDeveloper": "開發",
+  "esjFeedback": "問題回報",
+  "esjAcknowledgements": "致謝",
+  "esjLicenseSubtitle": "ESJ NEXT 原創部分 · CC BY-NC-ND 4.0"
 }

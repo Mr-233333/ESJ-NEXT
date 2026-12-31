@@ -1023,5 +1023,19 @@
   "imageViewerRotateRight": "Rotate right",
   "imageViewerFit": "Fit to window",
   "imageViewerGestures": "Pinch or twist; double-tap to zoom or reset",
-  "imageViewerError": "Unable to display this image"
+  "imageViewerError": "Unable to display this image",
+  "esjLocalSearch": "Search local books by title or author",
+  "esjNoLocalMatches": "No matching books in your library",
+  "esjStoreOffline": "ESJ catalog is offline",
+  "esjStoreOfflineDetail": "Use Library to import and read books on this device.",
+  "esjAll": "All",
+  "esjUntagged": "Untagged",
+  "esjReadingExperience": "Reading experience",
+  "esjDataGroup": "Data and sync",
+  "esjExtensions": "Reading extensions",
+  "esjGeneral": "General",
+  "esjDeveloper": "Development",
+  "esjFeedback": "Report an issue",
+  "esjAcknowledgements": "Acknowledgements",
+  "esjLicenseSubtitle": "ESJ NEXT originals · CC BY-NC-ND 4.0"
 }

@@ -30,6 +30,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:heroine/heroine.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:provider/provider.dart' as provider;
 import 'package:webview_cef/webview_cef.dart' as cef;
 import 'package:window_manager/window_manager.dart';
@@ -45,11 +46,22 @@ MigrationCheckResult? _migrationCheckResult;
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   LicenseRegistry.addLicense(() async* {
-    for (final name in ['Anx-Reader', 'foliate-js', 'SourceHanSerif', 'fflate', 'prism', 'zipjs']) {
+    for (final name in [
+      'Anx-Reader',
+      'foliate-js',
+      'SourceHanSerif',
+      'fflate',
+      'prism',
+      'zipjs',
+      'liquid_glass_widgets',
+      'ESJ-NEXT',
+      'CC-BY-NC-ND-4.0'
+    ]) {
       yield LicenseEntryWithLineBreaks(
-        [name], await rootBundle.loadString('assets/notices/$name.txt'));
+          [name], await rootBundle.loadString('assets/notices/$name.txt'));
     }
   });
+  await LiquidGlassWidgets.initialize();
   await Prefs().initPrefs();
   if (AnxPlatform.isWindows) await initialiseWindowsStorageSession();
   HttpOverrides.global = AnxHttpProxyOverrides();
@@ -91,8 +103,11 @@ Future<void> main() async {
   );
 
   runApp(
-    const ProviderScope(
-      child: MyApp(),
+    LiquidGlassWidgets.wrap(
+      adaptiveQuality: true,
+      respectSystemAccessibility: true,
+      brightnessResolver: Theme.maybeBrightnessOf,
+      child: const ProviderScope(child: MyApp()),
     ),
   );
 }

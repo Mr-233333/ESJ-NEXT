@@ -2,7 +2,7 @@ import 'dart:io';
 import 'package:anx_reader/config/shared_preference_provider.dart';
 import 'package:anx_reader/dao/database.dart';
 import 'package:anx_reader/page/home_page/statistics_page.dart';
-import 'package:anx_reader/page/home_page/start_page.dart';
+import 'package:anx_reader/ui/pages/start.dart';
 import 'package:anx_reader/utils/get_path/get_base_path.dart';
 import 'package:anx_reader/widgets/statistic/statistics_dashboard.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -50,7 +50,7 @@ void main() {
     expect(find.textContaining('NaN'), findsNothing);
     await t.binding.handlePopRoute();
     await t.pumpAndSettle();
-    expect(find.byType(StartPage), findsOneWidget);
+    expect(find.byType(StartContent), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 }

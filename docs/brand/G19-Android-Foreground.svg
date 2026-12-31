@@ -1,0 +1,85 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="1080" height="1080"><defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%"><stop stop-color="#E75962"/><stop offset=".46" stop-color="#A91C35"/><stop offset="1" stop-color="#650B2B"/></linearGradient>
+    <radialGradient id="glow" cx="13%" cy="5%" r="90%"><stop stop-color="#FF8281" stop-opacity="0.37"/><stop offset=".72" stop-color="#BB2636" stop-opacity="0"/></radialGradient>
+    <linearGradient id="paper" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="#FFFCF8"/><stop offset=".65" stop-color="#FFF6EB"/><stop offset="1" stop-color="#F5E2DA"/></linearGradient>
+    <linearGradient id="bookShade" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="#EDDAD9"/><stop offset=".55" stop-color="#C5959B"/><stop offset="1" stop-color="#F3E5E4"/></linearGradient>
+    <clipPath id="tile"><rect width="1248" height="1248" rx="247"/></clipPath>
+    <path id="wing" d="M -27 -20 C 6 -15 13 -45 18 -71 C 23 -88 23 -102 21 -116 C 62 -99 122 -84 145 -154 C 163 -125 153 -87 128 -63 C 111 -44 108 -26 113 -1 C 82 -5 65 -11 51 -6 C 29 1 32 24 11 29 C -5 36 -24 30 -31 11 Z"/><path id="nib" fill-rule="evenodd" d="M -161 -161 L -79 -118 L -55 -76 L -76 -55 L -118 -79 Z M -131 -131 L -92 -106 L -82 -82 L -106 -92 Z"/>
+    <mask id="ringGaps" maskUnits="userSpaceOnUse" x="-210" y="-210" width="420" height="420">
+      <rect x="-210" y="-210" width="420" height="420" fill="white"/>
+      <g fill="black" stroke="black" stroke-width="12" stroke-linejoin="round"><path d="M -27 -20 C 6 -15 13 -45 18 -71 C 23 -88 23 -102 21 -116 C 62 -99 122 -84 145 -154 C 163 -125 153 -87 128 -63 C 111 -44 108 -26 113 -1 C 82 -5 65 -11 51 -6 C 29 1 32 24 11 29 C -5 36 -24 30 -31 11 Z"/><path d="M -27 -20 C 6 -15 13 -45 18 -71 C 23 -88 23 -102 21 -116 C 62 -99 122 -84 145 -154 C 163 -125 153 -87 128 -63 C 111 -44 108 -26 113 -1 C 82 -5 65 -11 51 -6 C 29 1 32 24 11 29 C -5 36 -24 30 -31 11 Z" transform="matrix(0 1 1 0 0 0)"/><path fill-rule="evenodd" d="M -161 -161 L -79 -118 L -55 -76 L -76 -55 L -118 -79 Z M -131 -131 L -92 -106 L -82 -82 L -106 -92 Z"/>
+    </g>
+      <path d="M-75 -75 120 120" stroke="black" stroke-width="12" stroke-linecap="round"/>
+      <circle r="35" fill="black"/>
+    </mask>
+    <path id="book-under" d="M 624 1047 C 531 927 385 882 246 909 L 180 1032 C 342 977 512 988 624 1076 Z"/>
+    <path id="book-front" d="M 624 1019 C 568 864 407 750 284 766 Q 271 765 264 779 L 151 958 C 322 888 519 927 624 1076 Z"/>
+  <linearGradient id="rim" x1="0%" y1="0%" x2="22%" y2="100%"><stop stop-color="#FFFFFF" stop-opacity="0.78"/><stop offset=".24" stop-color="#FFD1D9" stop-opacity="0.34"/><stop offset=".72" stop-color="#430820" stop-opacity="0.43"/><stop offset="1" stop-color="#FFD4DA" stop-opacity="0.29"/></linearGradient><radialGradient id="surfaceSheen" cx="49%" cy="-13%" r="102%"><stop stop-color="#FFD5D5" stop-opacity="0.46"/><stop offset=".33" stop-color="#F990A1" stop-opacity="0.15"/><stop offset=".72" stop-color="#C62C46" stop-opacity="0"/></radialGradient><linearGradient id="crestGlass" gradientUnits="userSpaceOnUse" x1="-130" y1="-160" x2="70" y2="155"><stop stop-color="#FAF7F5"/><stop offset=".27" stop-color="#F8F3F1"/><stop offset=".71" stop-color="#F2E5E3"/><stop offset="1" stop-color="#DFC6C7"/></linearGradient><linearGradient id="bookGlass" gradientUnits="userSpaceOnUse" x1="620" y1="765" x2="620" y2="1080"><stop stop-color="#FAF7F5"/><stop offset=".40" stop-color="#F7EDEB"/><stop offset="1" stop-color="#E9D3D3"/></linearGradient><clipPath id="bookContourClip" clipPathUnits="userSpaceOnUse"><path d="M 624 1019 C 568 864 407 750 284 766 Q 271 765 264 779 L 151 958 C 322 888 519 927 624 1076 Z" transform="translate(624 895) scale(1.21 1.20) translate(-624 -930) translate(0 -12) "/>
+  <path d="M 624 1019 C 568 864 407 750 284 766 Q 271 765 264 779 L 151 958 C 322 888 519 927 624 1076 Z" transform="translate(624 895) scale(1.21 1.20) translate(-624 -930) translate(0 -12) translate(1248 0) scale(-1 1)"/>
+  <path d="M 624 1047 C 531 927 385 882 246 909 L 180 1032 C 342 977 512 988 624 1076 Z" transform="translate(624 895) scale(1.21 1.20) translate(-624 -930) translate(0 -12) "/>
+  <path d="M 624 1047 C 531 927 385 882 246 909 L 180 1032 C 342 977 512 988 624 1076 Z" transform="translate(624 895) scale(1.21 1.20) translate(-624 -930) translate(0 -12) translate(1248 0) scale(-1 1)"/>
+  </clipPath><linearGradient id="crestRim" gradientUnits="userSpaceOnUse" x1="0" y1="-155" x2="0" y2="155"><stop offset="0" stop-color="#FFFDFB" stop-opacity=".85"/><stop offset=".30" stop-color="#FFFDFB" stop-opacity=".56"/><stop offset=".72" stop-color="#F1E3E1" stop-opacity=".18"/><stop offset="1" stop-color="#C39399" stop-opacity=".35"/></linearGradient></defs>
+  <g transform="translate(54 54) scale(0.0488459698) translate(-624.00000000 -647.11111111)"><g transform="translate(0 42)"><g transform="translate(0 8)"><g transform="translate(624 895) scale(1.21 1.20) translate(-624 -930) translate(0 -12)" fill="#4C0717" opacity="0.09">
+      <g fill="#4C0717"><path d="M 624 1047 C 531 927 385 882 246 909 L 180 1032 C 342 977 512 988 624 1076 Z"/>
+    <path d="M 624 1047 C 531 927 385 882 246 909 L 180 1032 C 342 977 512 988 624 1076 Z" transform="translate(1248 0) scale(-1 1)"/>
+    </g>
+      <g fill="#4C0717"><path d="M 624 1019 C 568 864 407 750 284 766 Q 271 765 264 779 L 151 958 C 322 888 519 927 624 1076 Z"/>
+  <path d="M 624 1019 C 568 864 407 750 284 766 Q 271 765 264 779 L 151 958 C 322 888 519 927 624 1076 Z" transform="translate(1248 0) scale(-1 1)"/>
+  </g>
+      <path d="M624 1019 Q621 1052 624 1075" stroke="#4C0717" stroke-width="4" stroke-linecap="round" fill="none"/>
+    </g>
+  </g><g transform="translate(0 5)"><g transform="translate(624 895) scale(1.21 1.20) translate(-624 -930) translate(0 -12)" fill="#4C0717" opacity="0.13">
+      <g fill="#4C0717"><path d="M 624 1047 C 531 927 385 882 246 909 L 180 1032 C 342 977 512 988 624 1076 Z"/>
+    <path d="M 624 1047 C 531 927 385 882 246 909 L 180 1032 C 342 977 512 988 624 1076 Z" transform="translate(1248 0) scale(-1 1)"/>
+    </g>
+      <g fill="#4C0717"><path d="M 624 1019 C 568 864 407 750 284 766 Q 271 765 264 779 L 151 958 C 322 888 519 927 624 1076 Z"/>
+  <path d="M 624 1019 C 568 864 407 750 284 766 Q 271 765 264 779 L 151 958 C 322 888 519 927 624 1076 Z" transform="translate(1248 0) scale(-1 1)"/>
+  </g>
+      <path d="M624 1019 Q621 1052 624 1075" stroke="#4C0717" stroke-width="4" stroke-linecap="round" fill="none"/>
+    </g>
+  </g><g transform="translate(0 2)"><g transform="translate(624 895) scale(1.21 1.20) translate(-624 -930) translate(0 -12)" fill="#4C0717" opacity="0.18">
+      <g fill="#4C0717"><path d="M 624 1047 C 531 927 385 882 246 909 L 180 1032 C 342 977 512 988 624 1076 Z"/>
+    <path d="M 624 1047 C 531 927 385 882 246 909 L 180 1032 C 342 977 512 988 624 1076 Z" transform="translate(1248 0) scale(-1 1)"/>
+    </g>
+      <g fill="#4C0717"><path d="M 624 1019 C 568 864 407 750 284 766 Q 271 765 264 779 L 151 958 C 322 888 519 927 624 1076 Z"/>
+  <path d="M 624 1019 C 568 864 407 750 284 766 Q 271 765 264 779 L 151 958 C 322 888 519 927 624 1076 Z" transform="translate(1248 0) scale(-1 1)"/>
+  </g>
+      <path d="M624 1019 Q621 1052 624 1075" stroke="#4C0717" stroke-width="4" stroke-linecap="round" fill="none"/>
+    </g>
+  </g><g transform="translate(624 895) scale(1.21 1.20) translate(-624 -930) translate(0 -12)">
+      <g fill="url(#bookShade)"><path d="M 624 1047 C 531 927 385 882 246 909 L 180 1032 C 342 977 512 988 624 1076 Z"/>
+    <path d="M 624 1047 C 531 927 385 882 246 909 L 180 1032 C 342 977 512 988 624 1076 Z" transform="translate(1248 0) scale(-1 1)"/>
+    </g>
+      <g fill="url(#bookGlass)"><path d="M 624 1019 C 568 864 407 750 284 766 Q 271 765 264 779 L 151 958 C 322 888 519 927 624 1076 Z"/>
+  <path d="M 624 1019 C 568 864 407 750 284 766 Q 271 765 264 779 L 151 958 C 322 888 519 927 624 1076 Z" transform="translate(1248 0) scale(-1 1)"/>
+  </g>
+      <path d="M624 1019 Q621 1052 624 1075" stroke="#DFC3BB" stroke-width="4" stroke-linecap="round" fill="none"/>
+    </g>
+  <g transform="translate(0 12)"><g transform="translate(624 485) scale(2.52)" fill="#4C0717" opacity="0.07">
+      <g fill="none" stroke="#4C0717" mask="url(#ringGaps)"><circle r="103" stroke-width="26"/><circle r="59" stroke-width="16"/></g>
+      <path d="M-70 -70 120 120" stroke="#4C0717" stroke-width="17" stroke-linecap="round" fill="none"/>
+      <path fill-rule="evenodd" d="M -161 -161 L -79 -118 L -55 -76 L -76 -55 L -118 -79 Z M -131 -131 L -92 -106 L -82 -82 L -106 -92 Z"/>
+    <circle r="30" fill="#4C0717"/>
+      <path d="M -27 -20 C 6 -15 13 -45 18 -71 C 23 -88 23 -102 21 -116 C 62 -99 122 -84 145 -154 C 163 -125 153 -87 128 -63 C 111 -44 108 -26 113 -1 C 82 -5 65 -11 51 -6 C 29 1 32 24 11 29 C -5 36 -24 30 -31 11 Z"/><path d="M -27 -20 C 6 -15 13 -45 18 -71 C 23 -88 23 -102 21 -116 C 62 -99 122 -84 145 -154 C 163 -125 153 -87 128 -63 C 111 -44 108 -26 113 -1 C 82 -5 65 -11 51 -6 C 29 1 32 24 11 29 C -5 36 -24 30 -31 11 Z" transform="matrix(0 1 1 0 0 0)"/></g>
+    </g><g transform="translate(0 7)"><g transform="translate(624 485) scale(2.52)" fill="#4C0717" opacity="0.13">
+      <g fill="none" stroke="#4C0717" mask="url(#ringGaps)"><circle r="103" stroke-width="26"/><circle r="59" stroke-width="16"/></g>
+      <path d="M-70 -70 120 120" stroke="#4C0717" stroke-width="17" stroke-linecap="round" fill="none"/>
+      <path fill-rule="evenodd" d="M -161 -161 L -79 -118 L -55 -76 L -76 -55 L -118 -79 Z M -131 -131 L -92 -106 L -82 -82 L -106 -92 Z"/>
+    <circle r="30" fill="#4C0717"/>
+      <path d="M -27 -20 C 6 -15 13 -45 18 -71 C 23 -88 23 -102 21 -116 C 62 -99 122 -84 145 -154 C 163 -125 153 -87 128 -63 C 111 -44 108 -26 113 -1 C 82 -5 65 -11 51 -6 C 29 1 32 24 11 29 C -5 36 -24 30 -31 11 Z"/><path d="M -27 -20 C 6 -15 13 -45 18 -71 C 23 -88 23 -102 21 -116 C 62 -99 122 -84 145 -154 C 163 -125 153 -87 128 -63 C 111 -44 108 -26 113 -1 C 82 -5 65 -11 51 -6 C 29 1 32 24 11 29 C -5 36 -24 30 -31 11 Z" transform="matrix(0 1 1 0 0 0)"/></g>
+    </g><g transform="translate(0 4)"><g transform="translate(624 485) scale(2.52)" fill="#4C0717" opacity="0.15">
+      <g fill="none" stroke="#4C0717" mask="url(#ringGaps)"><circle r="103" stroke-width="26"/><circle r="59" stroke-width="16"/></g>
+      <path d="M-70 -70 120 120" stroke="#4C0717" stroke-width="17" stroke-linecap="round" fill="none"/>
+      <path fill-rule="evenodd" d="M -161 -161 L -79 -118 L -55 -76 L -76 -55 L -118 -79 Z M -131 -131 L -92 -106 L -82 -82 L -106 -92 Z"/>
+    <circle r="30" fill="#4C0717"/>
+      <path d="M -27 -20 C 6 -15 13 -45 18 -71 C 23 -88 23 -102 21 -116 C 62 -99 122 -84 145 -154 C 163 -125 153 -87 128 -63 C 111 -44 108 -26 113 -1 C 82 -5 65 -11 51 -6 C 29 1 32 24 11 29 C -5 36 -24 30 -31 11 Z"/><path d="M -27 -20 C 6 -15 13 -45 18 -71 C 23 -88 23 -102 21 -116 C 62 -99 122 -84 145 -154 C 163 -125 153 -87 128 -63 C 111 -44 108 -26 113 -1 C 82 -5 65 -11 51 -6 C 29 1 32 24 11 29 C -5 36 -24 30 -31 11 Z" transform="matrix(0 1 1 0 0 0)"/></g>
+    </g><g clip-path="url(#bookContourClip)"><g transform="translate(624 485) scale(2.52)" fill="#851527" stroke="#851527" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"><path d="M-70 -70 120 120" stroke="#851527" stroke-width="24" stroke-linecap="round" fill="none"/>
+      <path fill-rule="evenodd" d="M -161 -161 L -79 -118 L -55 -76 L -76 -55 L -118 -79 Z M -131 -131 L -92 -106 L -82 -82 L -106 -92 Z" fill="#851527" stroke="#851527" stroke-width="7"/>
+    <path d="M -27 -20 C 6 -15 13 -45 18 -71 C 23 -88 23 -102 21 -116 C 62 -99 122 -84 145 -154 C 163 -125 153 -87 128 -63 C 111 -44 108 -26 113 -1 C 82 -5 65 -11 51 -6 C 29 1 32 24 11 29 C -5 36 -24 30 -31 11 Z" fill="#851527" stroke="#851527" stroke-width="7"/><path d="M -27 -20 C 6 -15 13 -45 18 -71 C 23 -88 23 -102 21 -116 C 62 -99 122 -84 145 -154 C 163 -125 153 -87 128 -63 C 111 -44 108 -26 113 -1 C 82 -5 65 -11 51 -6 C 29 1 32 24 11 29 C -5 36 -24 30 -31 11 Z" transform="matrix(0 1 1 0 0 0)" fill="#851527" stroke="#851527" stroke-width="7"/></g></g><g transform="translate(624 485) scale(2.52)" fill="url(#crestGlass)">
+      <g fill="none" stroke="url(#crestGlass)" mask="url(#ringGaps)"><circle r="103" stroke-width="26"/><circle r="59" stroke-width="16"/></g>
+      <path d="M-70 -70 120 120" stroke="url(#crestGlass)" stroke-width="17" stroke-linecap="round" fill="none"/>
+      <path fill-rule="evenodd" d="M -161 -161 L -79 -118 L -55 -76 L -76 -55 L -118 -79 Z M -131 -131 L -92 -106 L -82 -82 L -106 -92 Z" stroke="url(#crestRim)" stroke-width="1.4" stroke-linejoin="round"/>
+    <circle r="30" fill="url(#crestGlass)"/>
+      <path d="M -27 -20 C 6 -15 13 -45 18 -71 C 23 -88 23 -102 21 -116 C 62 -99 122 -84 145 -154 C 163 -125 153 -87 128 -63 C 111 -44 108 -26 113 -1 C 82 -5 65 -11 51 -6 C 29 1 32 24 11 29 C -5 36 -24 30 -31 11 Z"/><path d="M -27 -20 C 6 -15 13 -45 18 -71 C 23 -88 23 -102 21 -116 C 62 -99 122 -84 145 -154 C 163 -125 153 -87 128 -63 C 111 -44 108 -26 113 -1 C 82 -5 65 -11 51 -6 C 29 1 32 24 11 29 C -5 36 -24 30 -31 11 Z" transform="matrix(0 1 1 0 0 0)"/></g>
+    </g></g></svg>

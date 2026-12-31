@@ -1023,5 +1023,19 @@
   "imageViewerRotateRight": "向右旋转",
   "imageViewerFit": "适合窗口",
   "imageViewerGestures": "双指缩放或旋转，双击放大或重置",
-  "imageViewerError": "无法显示此图片"
+  "imageViewerError": "无法显示此图片",
+  "esjLocalSearch": "搜索本地书名或作者",
+  "esjNoLocalMatches": "书库中没有匹配的书籍",
+  "esjStoreOffline": "书城尚未接入 ESJ",
+  "esjStoreOfflineDetail": "你可以在书库导入并阅读本地电子书。",
+  "esjAll": "全部",
+  "esjUntagged": "无标签",
+  "esjReadingExperience": "阅读体验",
+  "esjDataGroup": "数据与同步",
+  "esjExtensions": "阅读扩展",
+  "esjGeneral": "常规",
+  "esjDeveloper": "开发",
+  "esjFeedback": "问题反馈",
+  "esjAcknowledgements": "致谢",
+  "esjLicenseSubtitle": "ESJ NEXT 原创部分 · CC BY-NC-ND 4.0"
 }
