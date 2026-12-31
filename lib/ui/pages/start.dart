@@ -98,21 +98,6 @@ class StartContent extends ConsumerWidget {
   }
 }
 
-class StoreContent extends StatelessWidget {
-  const StoreContent({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final l = L10n.of(context);
-    return SliverToBoxAdapter(
-        child: EsjEmpty(
-      icon: CupertinoIcons.square_grid_2x2,
-      title: l.esjStoreOffline,
-      detail: l.esjStoreOfflineDetail,
-    ));
-  }
-}
-
 class SectionTitle extends StatelessWidget {
   const SectionTitle(this.title, {super.key});
   final String title;

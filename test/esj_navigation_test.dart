@@ -7,9 +7,13 @@ import 'package:anx_reader/models/book.dart';
 import 'package:anx_reader/models/tag.dart';
 import 'package:anx_reader/providers/book_list.dart';
 import 'package:anx_reader/providers/tags.dart';
+import 'package:anx_reader/service/esj/catalog.dart';
+import 'package:anx_reader/service/esj/catalog_client.dart';
 import 'package:anx_reader/service/esj/client.dart';
+import 'package:anx_reader/service/esj/library.dart';
 import 'package:anx_reader/ui/app_shell.dart';
 import 'package:anx_reader/ui/book_row.dart';
+import 'package:anx_reader/ui/pages/esj/store.dart';
 import 'package:anx_reader/ui/pages/library.dart';
 import 'package:anx_reader/ui/pages/settings.dart';
 import 'package:anx_reader/ui/pages/start.dart';
@@ -48,6 +52,9 @@ Widget host({Brightness brightness = Brightness.light}) {
         searchableBooksProvider.overrideWith((ref) async => []),
         bookListProvider.overrideWith(EmptyLibrary.new),
         tagListProvider.overrideWith(EmptyTags.new),
+        esjListingProvider(EsjCatalog.originals)
+            .overrideWith((ref) async => const EsjListing([])),
+        esjSavedBooksProvider.overrideWith((ref) async => []),
       ],
       child: provider.ChangeNotifierProvider.value(
         value: Prefs(),
@@ -112,6 +119,58 @@ void main() {
     ]) {
       expect(EsjClient.decodeSnapshot(url, member).problem, EsjProblem.blocked);
     }
+  });
+
+  test(
+      'ESJ public listings and nested directories retain verified links in order',
+      () {
+    final listing = EsjCatalog.parseListing(EsjCatalog.originals, """
+      <h1>原創小說</h1>
+      <div class="card"><h5 class="card-title"><a href="/detail/100.html">Sample Book</a></h5></div>
+      <div class="card"><h5 class="card-title"><a href="https://example.com/detail/101.html">Other site</a></h5></div>
+      <div id="page-selection"></div>
+      <script>\$('#page-selection').bootpag({
+          total: 3, page: 1, maxVisible: 10, href: "/list-21/{{number}}.html"
+      });</script>
+    """);
+    expect(listing.books.single.id, '100');
+    expect(listing.next?.path, '/list-21/2.html');
+
+    final search = EsjCatalog.search('樣本');
+    expect(search.pathSegments.take(2), ['tags', '樣本']);
+    expect(search.path, endsWith('/'));
+    expect(EsjCatalog.parseListing(search, """
+      <h1>搜尋結果：樣本</h1><div id="page-selection"></div>
+      <script>\$('#page-selection').bootpag({total: 0, page: 1});</script>
+    """).books, isEmpty);
+
+    final book = listing.books.single;
+    final detail = EsjCatalog.parseDetail(book.url, book, """
+      <div class="book-detail"><h2>Sample Book</h2></div>
+      <ul class="book-detail"><li><strong>作者:</strong> Sample Author</li></ul>
+      <div id="details"><div class="description"><p>Original fixture.</p></div></div>
+      <div id="chapterList">
+        <details><summary>Volume One</summary>
+          <a href="/forum/100/202.html">First in site order</a>
+          <p class="non">Note <a href="/forum/100/208.html">not a chapter</a></p>
+          <details><summary>Part Two</summary>
+            <a href="/forum/200/203.html">Wrong book</a>
+            <a href="/forum/100/201.html">Second in site order</a>
+          </details>
+        </details>
+      </div>
+    """);
+    expect(detail.book.author, 'Sample Author');
+    expect(detail.synopsis, 'Original fixture.');
+    final volume = detail.contents.single as EsjVolume;
+    expect(volume.items.map((entry) => entry.title), [
+      'First in site order',
+      'Note not a chapter',
+      'Part Two',
+    ]);
+    expect(
+        ((volume.items.last as EsjVolume).items.single as EsjChapter).url.path,
+        '/forum/100/201.html');
   });
 
   testWidgets('One glass bar across tabs, independent local search and Back',

@@ -59,12 +59,14 @@ class EsjDetailPage extends StatefulWidget {
   const EsjDetailPage({
     super.key,
     required this.title,
-    required this.children,
+    this.children = const [],
+    this.sliver,
     this.actions = const [],
   });
 
   final String title;
   final List<Widget> children;
+  final Widget? sliver;
   final List<GlassBarItem> actions;
 
   @override
@@ -101,7 +103,7 @@ class _EsjDetailPageState extends State<EsjDetailPage> {
           title: widget.title,
           controller: _title,
           topBarHeight: bar.preferredSize.height,
-          sliver: SliverList.list(children: widget.children),
+          sliver: widget.sliver ?? SliverList.list(children: widget.children),
         ),
       ),
     );

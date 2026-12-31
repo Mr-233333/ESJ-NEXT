@@ -9,6 +9,10 @@ import 'package:anx_reader/providers/book_filters.dart';
 import 'package:anx_reader/providers/book_list.dart';
 import 'package:anx_reader/providers/tags.dart';
 import 'package:anx_reader/service/book.dart';
+import 'package:anx_reader/service/esj/catalog.dart';
+import 'package:anx_reader/service/esj/library.dart';
+import 'package:anx_reader/ui/pages/esj/book.dart';
+import 'package:anx_reader/ui/pages/esj/catalog_widgets.dart';
 import 'package:anx_reader/ui/book_row.dart';
 import 'package:anx_reader/ui/pages/start.dart';
 import 'package:anx_reader/ui/theme.dart';
@@ -201,6 +205,7 @@ class _LibraryContentState extends ConsumerState<LibraryContent> {
           ],
         ),
       ),
+      const _OnlineShelf(),
       if (books.isNotEmpty)
         SliverGrid.builder(
           gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
@@ -312,8 +317,120 @@ class _ShelfBook extends ConsumerWidget {
   }
 }
 
-class SearchContent extends ConsumerWidget {
-  const SearchContent({super.key, required this.query});
+class _OnlineShelf extends ConsumerWidget {
+  const _OnlineShelf();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = L10n.of(context);
+    final state = ref.watch(esjSavedBooksProvider);
+    final books = state.valueOrNull ?? [];
+    if (books.isEmpty && !state.hasError) return const SliverToBoxAdapter();
+
+    return SliverMainAxisGroup(slivers: [
+      SliverToBoxAdapter(child: SectionTitle(l.esjOnlineShelf)),
+      if (state.hasError)
+        SliverToBoxAdapter(
+            child: CupertinoButton(
+          onPressed: () => ref.invalidate(esjSavedBooksProvider),
+          child: Text(l.esjOnlineSaveFailed),
+        )),
+      SliverList.builder(
+        itemCount: books.length,
+        itemBuilder: (context, index) {
+          final book = books[index];
+          return EsjCatalogRow(book,
+              onlineLabel: l.esjOnlineBadge,
+              onTap: () => openEsjOnlineBook(context, book));
+        },
+      ),
+      const SliverToBoxAdapter(child: SizedBox(height: 18)),
+      SliverToBoxAdapter(child: SectionTitle(l.esjLocalBooks)),
+    ]);
+  }
+}
+
+class SearchContent extends StatelessWidget {
+  const SearchContent({
+    super.key,
+    required this.query,
+    required this.submitted,
+    required this.online,
+    required this.onSourceChanged,
+    required this.onSubmit,
+  });
+
+  final TextEditingController query;
+  final ValueNotifier<String> submitted;
+  final bool online;
+  final ValueChanged<bool> onSourceChanged;
+  final ValueChanged<String> onSubmit;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L10n.of(context);
+    return SliverMainAxisGroup(slivers: [
+      SliverToBoxAdapter(
+          child: Padding(
+        padding: const EdgeInsets.only(bottom: 15),
+        child: Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: CupertinoSlidingSegmentedControl<bool>(
+            groupValue: online,
+            onValueChanged: (value) {
+              if (value != null) onSourceChanged(value);
+            },
+            children: {
+              false: Text(l.esjLocalBooks),
+              true: const Text('ESJ Zone')
+            },
+          ),
+        ),
+      )),
+      if (!online)
+        _LocalSearchContent(query: query)
+      else
+        ValueListenableBuilder<String>(
+          valueListenable: submitted,
+          builder: (context, term, _) {
+            return SliverMainAxisGroup(slivers: [
+              SliverToBoxAdapter(
+                  child: ValueListenableBuilder<TextEditingValue>(
+                valueListenable: query,
+                builder: (context, value, _) {
+                  final typed = value.text.trim();
+                  if (typed.isEmpty || typed == term) {
+                    return term.isEmpty
+                        ? Padding(
+                            padding: const EdgeInsets.only(bottom: 13),
+                            child: Text(l.esjCatalogSearch),
+                          )
+                        : const SizedBox.shrink();
+                  }
+                  return Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: CupertinoButton(
+                      onPressed: () => onSubmit(typed),
+                      child: Text(l.contextMenuSearch),
+                    ),
+                  );
+                },
+              )),
+              if (term.isNotEmpty)
+                EsjListContent(
+                  key: ValueKey(term),
+                  url: EsjCatalog.search(term),
+                  onOpen: (book) => openEsjOnlineBook(context, book),
+                ),
+            ]);
+          },
+        ),
+    ]);
+  }
+}
+
+class _LocalSearchContent extends ConsumerWidget {
+  const _LocalSearchContent({required this.query});
   final TextEditingController query;
 
   @override

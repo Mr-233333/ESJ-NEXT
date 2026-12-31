@@ -1,4 +1,5 @@
 import 'package:anx_reader/l10n/generated/L10n.dart';
+import 'package:anx_reader/ui/pages/esj/store.dart';
 import 'package:anx_reader/ui/pages/esj_account.dart';
 import 'package:anx_reader/ui/pages/library.dart';
 import 'package:anx_reader/ui/pages/settings.dart';
@@ -18,17 +19,26 @@ class EsjShell extends StatefulWidget {
 class _EsjShellState extends State<EsjShell> {
   final _titles = List.generate(5, (_) => GlassLargeTitleController());
   final _search = TextEditingController();
+  final _submitted = ValueNotifier<String>('');
   final _focus = FocusNode();
   int _tab = 0;
   bool _searching = false;
+  bool _onlineSearch = false;
 
   void _toggleSearch(bool active) {
     if (active == _searching) return;
     if (!active) {
       _focus.unfocus();
       _search.clear();
+      _submitted.value = '';
+      _onlineSearch = false;
     }
     setState(() => _searching = active);
+  }
+
+  void _submitSearch(String value) {
+    _focus.unfocus();
+    if (_onlineSearch) _submitted.value = value.trim();
   }
 
   void _select(int index) {
@@ -43,6 +53,7 @@ class _EsjShellState extends State<EsjShell> {
     }
     _focus.dispose();
     _search.dispose();
+    _submitted.dispose();
     super.dispose();
   }
 
@@ -73,6 +84,7 @@ class _EsjShellState extends State<EsjShell> {
     final titleController = _titles[page];
 
     final grouped = !_searching && _tab == 3;
+    final store = !_searching && _tab == 2;
     final selectedQuality = EsjTheme.selectedQuality;
     final bottomBar = GlassTabBar.searchable(
       tabs: [
@@ -101,12 +113,13 @@ class _EsjShellState extends State<EsjShell> {
       unselectedLabelColor: EsjTheme.secondary(context),
       searchConfig: GlassSearchBarConfig(
         onSearchToggle: _toggleSearch,
-        hintText: strings.esjLocalSearch,
+        hintText:
+            _onlineSearch ? strings.esjCatalogSearch : strings.esjLocalSearch,
         controller: _search,
         focusNode: _focus,
         autoFocusOnExpand: true,
         enableIMEPersonalizedLearning: false,
-        onSubmitted: (_) => _focus.unfocus(),
+        onSubmitted: _submitSearch,
         onTapOutside: (_) => _focus.unfocus(),
         cancelButtonSemanticLabel: strings.commonCancel,
       ),
@@ -117,9 +130,16 @@ class _EsjShellState extends State<EsjShell> {
       surfaceStyle: GlassAppBarSurfaceStyle.transparent,
       largeTitleController: titleController,
       backButton: false,
-      toolbarHeight: grouped ? 44 : 30,
-      buttonSize: grouped ? 44 : null,
+      toolbarHeight: grouped || store ? 44 : 30,
+      buttonSize: grouped || store ? 44 : null,
       actions: [
+        if (store)
+          GlassBarItem.icon(
+            id: 'esj-sections',
+            label: strings.esjCatalogSections,
+            icon: const Icon(CupertinoIcons.square_grid_2x2),
+            onTap: () => openEsjSections(context),
+          ),
         if (grouped)
           GlassBarItem.custom(
             id: 'esj-account',
@@ -161,7 +181,14 @@ class _EsjShellState extends State<EsjShell> {
               1 => const LibraryContent(),
               2 => const StoreContent(),
               3 => const SettingsContent(),
-              _ => SearchContent(query: _search),
+              _ => SearchContent(
+                  query: _search,
+                  submitted: _submitted,
+                  online: _onlineSearch,
+                  onSourceChanged: (online) =>
+                      setState(() => _onlineSearch = online),
+                  onSubmit: _submitSearch,
+                ),
             },
           ),
           bottomBar: bottomBar,
